@@ -1,4 +1,3 @@
-cat > /home/velazco-fernando/QuizZone/backend/src/main.ts << 'EOF'
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 
@@ -19,7 +18,3 @@ async function bootstrap() {
   console.log(`🚀 QuizPulse API escuchando en http://localhost:${port}/api`);
 }
 void bootstrap();
-EOF
-
-# Verificar contenido
-cat /home/velazco-fernando/QuizZone/backend/src/main.ts
