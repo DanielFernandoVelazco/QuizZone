@@ -1,17 +1,27 @@
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Prefijo global: todas las rutas quedan bajo /api
   app.setGlobalPrefix('api');
 
-  // CORS para el frontend Next.js (localhost:3000 en dev)
   app.enableCors({
     origin: ['http://localhost:3000'],
     credentials: true,
   });
+
+  app.use(cookieParser());
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
 
   const port = process.env.PORT ?? 4000;
   await app.listen(port);
