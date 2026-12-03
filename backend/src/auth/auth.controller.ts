@@ -1,0 +1,99 @@
+import {
+    Body,
+    Controller,
+    Get,
+    HttpCode,
+    HttpStatus,
+    Post,
+    Req,
+    Res,
+    UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Request, Response } from 'express';
+import { AuthService } from './auth.service';
+import { LoginDto, RegisterDto } from './dto';
+import { CurrentUser, AuthUser, Public } from './decorators';
+
+@Controller('auth')
+export class AuthController {
+    constructor(
+        private readonly authService: AuthService,
+        private readonly config: ConfigService,
+    ) { }
+
+    @Public()
+    @Post('register')
+    @HttpCode(HttpStatus.CREATED)
+    async register(
+        @Body() dto: RegisterDto,
+        @Res({ passthrough: true }) res: Response,
+    ) {
+        const result = await this.authService.register(dto);
+        this.setCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
+        return { user: result.user };
+    }
+
+    @Public()
+    @Post('login')
+    @HttpCode(HttpStatus.OK)
+    async login(
+        @Body() dto: LoginDto,
+        @Res({ passthrough: true }) res: Response,
+    ) {
+        const result = await this.authService.login(dto);
+        this.setCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
+        return { user: result.user };
+    }
+
+    @Public()
+    @Post('refresh')
+    @HttpCode(HttpStatus.OK)
+    async refresh(
+        @Req() req: Request,
+        @Res({ passthrough: true }) res: Response,
+    ) {
+        const refreshToken = req.cookies?.['refresh_token'];
+        const result = await this.authService.refresh(refreshToken);
+        this.setCookies(res, result.tokens.accessToken, result.tokens.refreshToken);
+        return { user: result.user };
+    }
+
+    @Public()
+    @Post('logout')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    async logout(
+        @Req() req: Request,
+        @Res({ passthrough: true }) res: Response,
+    ) {
+        await this.authService.logout(req.cookies?.['refresh_token']);
+        res.clearCookie('access_token', { path: '/' });
+        res.clearCookie('refresh_token', { path: '/' });
+    }
+
+    @Get('me')
+    me(@CurrentUser() user: AuthUser) {
+        if (!user) throw new UnauthorizedException();
+        return { user };
+    }
+
+    private setCookies(res: Response, accessToken: string, refreshToken: string) {
+        const isProd = this.config.get('NODE_ENV') === 'production';
+
+        res.cookie('access_token', accessToken, {
+            httpOnly: true,
+            secure: isProd,
+            sameSite: 'lax',
+            maxAge: 15 * 60 * 1000,
+            path: '/',
+        });
+
+        res.cookie('refresh_token', refreshToken, {
+            httpOnly: true,
+            secure: isProd,
+            sameSite: 'lax',
+            maxAge: 30 * 24 * 60 * 60 * 1000,
+            path: '/',
+        });
+    }
+}
