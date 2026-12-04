@@ -7,8 +7,9 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
 import { LoginDto, RegisterDto } from './dto';
 import type { AuthUser } from './decorators';
 
@@ -32,6 +33,7 @@ export class AuthService {
         private readonly prisma: PrismaService,
         private readonly jwt: JwtService,
         private readonly config: ConfigService,
+        private readonly redis: RedisService,
     ) { }
 
     async register(dto: RegisterDto): Promise<AuthResponse> {
@@ -99,12 +101,10 @@ export class AuthService {
         }
 
         await this.prisma.$transaction([
-            // Revocar todos los refresh tokens previos (forzar una sola sesión por usuario)
             this.prisma.refreshToken.updateMany({
                 where: { userId: user.id, revokedAt: null },
                 data: { revokedAt: new Date() },
             }),
-            // Marcar online
             this.prisma.user.update({
                 where: { id: user.id },
                 data: { isOnline: true },
@@ -161,22 +161,49 @@ export class AuthService {
         };
     }
 
-    async logout(refreshToken: string | undefined): Promise<void> {
-        if (!refreshToken) return;
-        const tokenHash = this.hashToken(refreshToken);
-        await this.prisma.refreshToken.updateMany({
-            where: { tokenHash, revokedAt: null },
-            data: { revokedAt: new Date() },
-        });
+    /**
+     * Logout: revoca refresh token en DB + añade access token JWT a blacklist en Redis
+     * para que deje de ser aceptado aunque el cliente lo reenvíe.
+     */
+    async logout(
+        refreshToken: string | undefined,
+        accessToken: string | undefined,
+    ): Promise<void> {
+        if (refreshToken) {
+            const tokenHash = this.hashToken(refreshToken);
+            await this.prisma.refreshToken.updateMany({
+                where: { tokenHash, revokedAt: null },
+                data: { revokedAt: new Date() },
+            });
+        }
+
+        if (accessToken) {
+            try {
+                const payload = await this.jwt.verifyAsync<{ jti?: string; exp?: number }>(
+                    accessToken,
+                    { secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET') },
+                );
+
+                if (payload.jti && payload.exp) {
+                    const ttl = payload.exp - Math.floor(Date.now() / 1000);
+                    await this.redis.blacklistJwt(payload.jti, ttl);
+                }
+            } catch {
+                // Si el token ya está expirado o es inválido, no hay nada que blacklistear
+            }
+        }
     }
 
     private async issueTokens(user: AuthUser): Promise<AuthTokens> {
+        const jti = randomUUID();
+
         const accessToken = await this.jwt.signAsync(
             {
                 sub: user.id,
                 email: user.email,
                 username: user.username,
                 role: user.role,
+                jti,
             },
             {
                 secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
