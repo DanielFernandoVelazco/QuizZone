@@ -98,10 +98,18 @@ export class AuthService {
             throw new UnauthorizedException('Credenciales inválidas');
         }
 
-        await this.prisma.user.update({
-            where: { id: user.id },
-            data: { isOnline: true },
-        });
+        await this.prisma.$transaction([
+            // Revocar todos los refresh tokens previos (forzar una sola sesión por usuario)
+            this.prisma.refreshToken.updateMany({
+                where: { userId: user.id, revokedAt: null },
+                data: { revokedAt: new Date() },
+            }),
+            // Marcar online
+            this.prisma.user.update({
+                where: { id: user.id },
+                data: { isOnline: true },
+            }),
+        ]);
 
         const { passwordHash: _omit, ...safeUser } = user;
         void _omit;
