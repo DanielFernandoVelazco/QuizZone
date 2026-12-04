@@ -10,10 +10,11 @@ import {
     UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto, RegisterDto } from './dto';
-import { CurrentUser, AuthUser, Public } from './decorators';
+import { CurrentUser, Public } from './decorators';
+import type { AuthUser } from './decorators';
 
 @Controller('auth')
 export class AuthController {
