@@ -67,7 +67,10 @@ export class AuthController {
         @Req() req: Request,
         @Res({ passthrough: true }) res: Response,
     ) {
-        await this.authService.logout(req.cookies?.['refresh_token']);
+        await this.authService.logout(
+            req.cookies?.['refresh_token'],
+            req.cookies?.['access_token'],
+        );
 
         const isProd = this.config.get('NODE_ENV') === 'production';
         const cookieOpts = {
