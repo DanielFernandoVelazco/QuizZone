@@ -68,6 +68,7 @@ export class AuthController {
         @Res({ passthrough: true }) res: Response,
     ) {
         await this.authService.logout(req.cookies?.['refresh_token']);
+
         const isProd = this.config.get('NODE_ENV') === 'production';
         const cookieOpts = {
             httpOnly: true,
@@ -75,8 +76,9 @@ export class AuthController {
             sameSite: 'lax' as const,
             path: '/',
         };
-        res.clearCookie('access_token', cookieOpts);
-        res.clearCookie('refresh_token', cookieOpts);
+
+        res.clearCookie('access_token', { ...cookieOpts, expires: new Date(0) });
+        res.clearCookie('refresh_token', { ...cookieOpts, expires: new Date(0) });
     }
 
     @Get('me')
