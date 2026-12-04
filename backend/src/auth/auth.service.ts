@@ -10,7 +10,7 @@ import * as bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto, RegisterDto } from './dto';
-import { AuthUser } from './decorators/current-user.decorator';
+import type { AuthUser } from './decorators';
 
 const BCRYPT_ROUNDS = 12;
 const REFRESH_TOKEN_BYTES = 48;
@@ -68,7 +68,7 @@ export class AuthService {
             },
         });
 
-        const tokens = await this.issueTokens(user);
+        const tokens = await this.issueTokens(user as AuthUser);
 
         return {
             user: user as AuthUser,
@@ -100,13 +100,13 @@ export class AuthService {
 
         await this.prisma.user.update({
             where: { id: user.id },
-            data: { isOnline: true, lastSeenAt: new Date() },
+            data: { isOnline: true },
         });
 
         const { passwordHash: _omit, ...safeUser } = user;
         void _omit;
 
-        const tokens = await this.issueTokens(safeUser);
+        const tokens = await this.issueTokens(safeUser as AuthUser);
 
         return {
             user: safeUser as AuthUser,
@@ -140,7 +140,6 @@ export class AuthService {
             throw new UnauthorizedException('Refresh token inválido o expirado');
         }
 
-        // Rotación: revocar el usado y emitir uno nuevo
         await this.prisma.refreshToken.update({
             where: { id: record.id },
             data: { revokedAt: new Date() },
@@ -174,7 +173,7 @@ export class AuthService {
             {
                 secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
                 expiresIn: this.config.get<string>('JWT_ACCESS_EXPIRES_IN', '15m'),
-            },
+            } as Parameters<JwtService['signAsync']>[1],
         );
 
         const refreshToken = randomBytes(REFRESH_TOKEN_BYTES).toString('hex');
