@@ -7,14 +7,14 @@ import {
   Patch,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import { CurrentUser, Roles } from '../auth/decorators';
+import { CurrentUser, Roles, Public } from '../auth/decorators';
 import type { AuthUser } from '../auth/decorators';
 import { UpdateProfileDto } from './dto';
 import { UsersService } from './users.service';
 
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService) { }
 
   // ---- Rutas del usuario autenticado (van PRIMERO para no chocar con :username) ----
 
@@ -51,6 +51,7 @@ export class UsersController {
 
   // ---- Rutas públicas: deben ir al final para no capturar /me ----
 
+  @Public()
   @Get(':username')
   getPublicProfile(@Param('username') username: string) {
     return this.usersService.getPublicProfile(username);
