@@ -65,3 +65,34 @@ model DeviceSession {
 
   @@index([userId])
 }
+
+// =============================================================
+// CATÁLOGO
+// =============================================================
+
+enum Difficulty {
+  FACIL
+  PRINCIPIANTE
+  INTERMEDIO
+  DIFICIL
+  EXPERTO
+  MAESTRO
+}
+
+model Category {
+  id                String     @id @default(cuid())
+  slug              String     @unique
+  name              String
+  description       String?
+  icon              String
+  color             String     @default("primary")
+  difficultyDefault Difficulty @default(INTERMEDIO)
+  tags              String[]
+  popularity        Int        @default(0)
+  isActive          Boolean    @default(true)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  @@index([slug])
+  @@index([isActive])
+}
