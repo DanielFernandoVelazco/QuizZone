@@ -247,15 +247,18 @@ async function main() {
   await seedCategories();
   const author = await seedSystemAuthor();
   await seedQuizzes(author.id);
+  await seedQuestions(author.id);
 
   const catCount = await prisma.category.count();
   const quizCount = await prisma.quiz.count();
-  const tagCount = await prisma.tag.count();
+  const questionCount = await prisma.question.count();
+  const optionCount = await prisma.questionOption.count();
 
   console.log(`\n✅ Seed completado:`);
-  console.log(`   Categorías: ${catCount}`);
-  console.log(`   Quizzes:    ${quizCount}`);
-  console.log(`   Tags:       ${tagCount}`);
+  console.log(`   Categorías:  ${catCount}`);
+  console.log(`   Quizzes:     ${quizCount}`);
+  console.log(`   Preguntas:   ${questionCount}`);
+  console.log(`   Opciones:    ${optionCount}`);
 }
 
 main()
@@ -266,3 +269,537 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
+
+// =============================================================
+// PREGUNTAS
+// =============================================================
+
+interface OptionSeed {
+  label: 'A' | 'B' | 'C' | 'D';
+  text: string;
+  isCorrect: boolean;
+  explanation?: string;
+}
+
+interface QuestionSeed {
+  code: string;
+  type: 'MCQ_4' | 'TRUE_FALSE' | 'CODE_SNIPPET';
+  prompt: string;
+  explanation: string;
+  difficulty: Difficulty;
+  codeBlockLanguage?: string;
+  codeBlockContent?: string;
+  options: OptionSeed[];
+}
+
+interface QuizQuestionsSeed {
+  quizCode: string;
+  questions: QuestionSeed[];
+}
+
+const quizQuestions: QuizQuestionsSeed[] = [
+  {
+    quizCode: 'JS-2024-MOD',
+    questions: [
+      {
+        code: 'JS-Q-001',
+        type: 'MCQ_4',
+        prompt: '¿Cuál es la diferencia principal entre `let` y `const` en JavaScript moderno?',
+        explanation: '`const` impide la reasignación del binding, pero el objeto referenciado puede mutar. `let` permite reasignar.',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: '`const` no permite mutación del objeto referenciado', isCorrect: false },
+          { label: 'B', text: '`const` impide reasignar el binding, pero el objeto puede mutar', isCorrect: true },
+          { label: 'C', text: 'Son idénticos, solo cambia el scope', isCorrect: false },
+          { label: 'D', text: '`let` solo funciona en módulos ES6', isCorrect: false },
+        ],
+      },
+      {
+        code: 'JS-Q-002',
+        type: 'MCQ_4',
+        prompt: '¿Qué retorna `[1,2,3].map(x => x * 2).filter(x => x > 3)`?',
+        explanation: 'map produce [2,4,6], luego filter deja solo [4,6].',
+        difficulty: Difficulty.PRINCIPIANTE,
+        options: [
+          { label: 'A', text: '[2, 4, 6]', isCorrect: false },
+          { label: 'B', text: '[4, 6]', isCorrect: true },
+          { label: 'C', text: '[2, 4]', isCorrect: false },
+          { label: 'D', text: '[]', isCorrect: false },
+        ],
+      },
+      {
+        code: 'JS-Q-003',
+        type: 'MCQ_4',
+        prompt: '¿Cuál de estas opciones describe mejor `Promise.allSettled()`?',
+        explanation: 'A diferencia de Promise.all, allSettled espera a que TODAS se resuelvan (o rechacen) y devuelve sus estados.',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: 'Falla si una promesa falla', isCorrect: false },
+          { label: 'B', text: 'Devuelve solo las promesas exitosas', isCorrect: false },
+          { label: 'C', text: 'Espera a todas y devuelve {status, value} o {status, reason}', isCorrect: true },
+          { label: 'D', text: 'Cancela las promesas pendientes', isCorrect: false },
+        ],
+      },
+      {
+        code: 'JS-Q-004',
+        type: 'MCQ_4',
+        prompt: '¿Qué hace el operador `??` (nullish coalescing)?',
+        explanation: 'Devuelve el operando derecho solo si el izquierdo es null o undefined (no para 0, "", false).',
+        difficulty: Difficulty.PRINCIPIANTE,
+        options: [
+          { label: 'A', text: 'Igual que `||` pero más rápido', isCorrect: false },
+          { label: 'B', text: 'Devuelve el derecho solo si el izquierdo es null/undefined', isCorrect: true },
+          { label: 'C', text: 'Convierte a booleano', isCorrect: false },
+          { label: 'D', text: 'Lanza error si el izquierdo es null', isCorrect: false },
+        ],
+      },
+      {
+        code: 'JS-Q-005',
+        type: 'MCQ_4',
+        prompt: 'En el context de módulos ES, ¿qué hace `export default`?',
+        explanation: 'Exporta un valor único como default. Se importa sin llaves: `import X from "./mod"`.',
+        difficulty: Difficulty.PRINCIPIANTE,
+        options: [
+          { label: 'A', text: 'Exporta un valor por defecto, importable sin llaves', isCorrect: true },
+          { label: 'B', text: 'Exporta todos los miembros del módulo', isCorrect: false },
+          { label: 'C', text: 'Solo funciona con CommonJS', isCorrect: false },
+          { label: 'D', text: 'Ejecuta el código del módulo dos veces', isCorrect: false },
+        ],
+      },
+    ],
+  },
+  {
+    quizCode: 'ARCH-882',
+    questions: [
+      {
+        code: 'ARCH-Q-001',
+        type: 'MCQ_4',
+        prompt: '¿Qué patrón usarías para evitar que un fallo en cascada tumbe varios microservicios?',
+        explanation: 'Circuit Breaker abre el circuito tras N fallos, evitando llamadas repetidas a un servicio caído.',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: 'Saga con coreografía', isCorrect: false },
+          { label: 'B', text: 'Circuit Breaker', isCorrect: true },
+          { label: 'C', text: 'Two-Phase Commit', isCorrect: false },
+          { label: 'D', text: 'Shared Database', isCorrect: false },
+        ],
+      },
+      {
+        code: 'ARCH-Q-002',
+        type: 'MCQ_4',
+        prompt: 'En el teorema CAP, cuando hay una partición de red (P), debes elegir entre:',
+        explanation: 'CAP: bajo partición, el trade-off real es Consistencia vs Disponibilidad. P no es opcional en redes asíncronas.',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: 'Consistencia vs Disponibilidad', isCorrect: true },
+          { label: 'B', text: 'Latencia vs Throughput', isCorrect: false },
+          { label: 'C', text: 'Durabilidad vs Atomicidad', isCorrect: false },
+          { label: 'D', text: 'Vertical vs Horizontal scaling', isCorrect: false },
+        ],
+      },
+      {
+        code: 'ARCH-Q-003',
+        type: 'MCQ_4',
+        prompt: '¿Cuál es la principal ventaja del patrón Saga frente a 2PC en microservicios?',
+        explanation: 'Saga usa compensaciones eventuales en vez de bloqueo distribuido, evitando el cuello de botella y el acoplamiento de 2PC.',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: 'Garantiza ACID completo', isCorrect: false },
+          { label: 'B', text: 'Evita bloqueo distribuido usando compensaciones', isCorrect: true },
+          { label: 'C', text: 'Es más rápido en todos los casos', isCorrect: false },
+          { label: 'D', text: 'No requiere eventos', isCorrect: false },
+        ],
+      },
+      {
+        code: 'ARCH-Q-004',
+        type: 'MCQ_4',
+        prompt: '¿Qué responsabilidad tiene un API Gateway?',
+        explanation: 'El Gateway centraliza auth, rate limiting, routing y agregación de respuestas. No implementa lógica de dominio.',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: 'Implementar la lógica de cada microservicio', isCorrect: false },
+          { label: 'B', text: 'Centralizar auth, rate limiting y routing', isCorrect: true },
+          { label: 'C', text: 'Almacenar la base de datos principal', isCorrect: false },
+          { label: 'D', text: 'Reemplazar el message broker', isCorrect: false },
+        ],
+      },
+      {
+        code: 'ARCH-Q-005',
+        type: 'MCQ_4',
+        prompt: '¿Cuál es un antipatrón común en microservicios?',
+        explanation: 'Shared Database acopla servicios a nivel de esquema, impide evolución independiente y rompe el principio de bounded context.',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: 'Usar contratos versionados', isCorrect: false },
+          { label: 'B', text: 'Compartir una única base de datos entre servicios', isCorrect: true },
+          { label: 'C', text: 'Aplicar idempotencia en consumidores', isCorrect: false },
+          { label: 'D', text: 'Usar circuit breakers', isCorrect: false },
+        ],
+      },
+    ],
+  },
+  {
+    quizCode: 'PHYS-901',
+    questions: [
+      {
+        code: 'PHYS-Q-001',
+        type: 'MCQ_4',
+        prompt: '¿Qué es el horizonte de eventos de un agujero negro?',
+        explanation: 'Es la frontera a partir de la cual la velocidad de escape supera c, por lo que ni la luz puede escapar.',
+        difficulty: Difficulty.DIFICIL,
+        options: [
+          { label: 'A', text: 'La superficie de la estrella colapsada', isCorrect: false },
+          { label: 'B', text: 'La frontera donde la velocidad de escape = c', isCorrect: true },
+          { label: 'C', text: 'El disco de acreción', isCorrect: false },
+          { label: 'D', text: 'La singularidad central', isCorrect: false },
+        ],
+      },
+      {
+        code: 'PHYS-Q-002',
+        type: 'MCQ_4',
+        prompt: '¿Qué predice la relatividad general sobre el tiempo cerca de un campo gravitatorio intenso?',
+        explanation: 'La dilatación gravitacional del tiempo: relojes más cerca de la masa corren más lentos respecto a observadores lejanos.',
+        difficulty: Difficulty.DIFICIL,
+        options: [
+          { label: 'A', text: 'El tiempo corre más rápido', isCorrect: false },
+          { label: 'B', text: 'El tiempo corre más lento', isCorrect: true },
+          { label: 'C', text: 'El tiempo no se ve afectado', isCorrect: false },
+          { label: 'D', text: 'El tiempo se detiene siempre', isCorrect: false },
+        ],
+      },
+      {
+        code: 'PHYS-Q-003',
+        type: 'MCQ_4',
+        prompt: '¿Cuál es la diferencia entre un agujero negro de Schwarzschild y uno de Kerr?',
+        explanation: 'Schwarzschild: sin rotación, sin carga. Kerr: con momento angular (rotación).',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: 'Kerr tiene rotación, Schwarzschild no', isCorrect: true },
+          { label: 'B', text: 'Schwarzschild tiene carga eléctrica', isCorrect: false },
+          { label: 'C', text: 'Kerr no tiene horizonte de eventos', isCorrect: false },
+          { label: 'D', text: 'Son idénticos', isCorrect: false },
+        ],
+      },
+      {
+        code: 'PHYS-Q-004',
+        type: 'MCQ_4',
+        prompt: '¿Qué es la radiación de Hawking?',
+        explanation: 'Emisión térmica predicha por Hawking: pares partícula-antipartícula virtuales cerca del horizonte, donde una escapa.',
+        difficulty: Difficulty.DIFICIL,
+        options: [
+          { label: 'A', text: 'Radiación emitida por el disco de acreción', isCorrect: false },
+          { label: 'B', text: 'Emisión térmica predicha por Hawking cerca del horizonte', isCorrect: true },
+          { label: 'C', text: 'Radiación de los jets relativistas', isCorrect: false },
+          { label: 'D', text: 'Radiación CMB remanente', isCorrect: false },
+        ],
+      },
+      {
+        code: 'PHYS-Q-005',
+        type: 'MCQ_4',
+        prompt: '¿Qué es la paradoja de la información en agujeros negros?',
+        explanation: 'La tensión entre la mecánica cuántica (información se conserva) y la relatividad general (agujero negro evapora y la info se pierde).',
+        difficulty: Difficulty.MAESTRO,
+        options: [
+          { label: 'A', text: 'Falta de información sobre su masa', isCorrect: false },
+          { label: 'B', text: 'Conflicto entre conservación cuántica y evaporación', isCorrect: true },
+          { label: 'C', text: 'Imposibilidad de medir su spin', isCorrect: false },
+          { label: 'D', text: 'No se puede calcular su temperatura', isCorrect: false },
+        ],
+      },
+    ],
+  },
+  {
+    quizCode: 'ALG-304',
+    questions: [
+      {
+        code: 'ALG-Q-001',
+        type: 'MCQ_4',
+        prompt: '¿Cuál es la complejidad temporal de búsqueda en un Red-Black Tree balanceado?',
+        explanation: 'Un Red-Black Tree está balanceado: operaciones O(log n) en peor caso.',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: 'O(1)', isCorrect: false },
+          { label: 'B', text: 'O(log n)', isCorrect: true },
+          { label: 'C', text: 'O(n)', isCorrect: false },
+          { label: 'D', text: 'O(n log n)', isCorrect: false },
+        ],
+      },
+      {
+        code: 'ALG-Q-002',
+        type: 'MCQ_4',
+        prompt: '¿Cuál es la diferencia entre BFS y DFS en grafos?',
+        explanation: 'BFS explora por niveles (cola), DFS por ramas (pila/recursión).',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: 'BFS por niveles, DFS por ramas', isCorrect: true },
+          { label: 'B', text: 'BFS solo funciona en árboles', isCorrect: false },
+          { label: 'C', text: 'DFS es siempre más rápido', isCorrect: false },
+          { label: 'D', text: 'Son idénticos en complejidad', isCorrect: false },
+        ],
+      },
+      {
+        code: 'ALG-Q-003',
+        type: 'MCQ_4',
+        prompt: '¿Qué algoritmo encuentra el camino más corto desde un nodo fuente con pesos no negativos?',
+        explanation: 'Dijkstra con heap binario: O((V+E) log V). No funciona con pesos negativos (para eso Bellman-Ford).',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: 'Dijkstra', isCorrect: true },
+          { label: 'B', text: 'Floyd-Warshall', isCorrect: false },
+          { label: 'C', text: 'Kruskal', isCorrect: false },
+          { label: 'D', text: 'Prim', isCorrect: false },
+        ],
+      },
+      {
+        code: 'ALG-Q-004',
+        type: 'MCQ_4',
+        prompt: '¿Cuándo usarías un Min-Heap en vez de un array ordenado?',
+        explanation: 'El Min-Heap da O(1) access al mínimo y O(log n) insert/delete. Ideal para colas de prioridad dinámicas.',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: 'Cuando necesitas acceso aleatorio', isCorrect: false },
+          { label: 'B', text: 'Cuando necesitas el mínimo con inserciones frecuentes', isCorrect: true },
+          { label: 'C', text: 'Cuando necesitas búsqueda binaria', isCorrect: false },
+          { label: 'D', text: 'Siempre es más rápido', isCorrect: false },
+        ],
+      },
+      {
+        code: 'ALG-Q-005',
+        type: 'MCQ_4',
+        prompt: '¿Qué problema resuelve el algoritmo de Union-Find (Disjoint Set)?',
+        explanation: 'Detecta ciclos en grafos y responde conectividad dinámica con casi O(1) amortizado.',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: 'Detecta ciclos y conectividad', isCorrect: true },
+          { label: 'B', text: 'Ordena arrays', isCorrect: false },
+          { label: 'C', text: 'Calcula caminos más cortos', isCorrect: false },
+          { label: 'D', text: 'Balancea árboles binarios', isCorrect: false },
+        ],
+      },
+    ],
+  },
+  {
+    quizCode: 'CIN-099',
+    questions: [
+      {
+        code: 'CIN-Q-001',
+        type: 'MCQ_4',
+        prompt: '¿Quién dirigió "Pulp Fiction" (1994)?',
+        explanation: 'Quentin Tarantino, ganadora de la Palma de Oro en Cannes.',
+        difficulty: Difficulty.FACIL,
+        options: [
+          { label: 'A', text: 'Martin Scorsese', isCorrect: false },
+          { label: 'B', text: 'Quentin Tarantino', isCorrect: true },
+          { label: 'C', text: 'David Fincher', isCorrect: false },
+          { label: 'D', text: 'Coen Brothers', isCorrect: false },
+        ],
+      },
+      {
+        code: 'CIN-Q-002',
+        type: 'MCQ_4',
+        prompt: '¿Qué película de 1999 popularizó el concepto de "realidad simulada" con pastilla roja/azul?',
+        explanation: 'The Matrix (1999), de las hermanas Wachowski.',
+        difficulty: Difficulty.FACIL,
+        options: [
+          { label: 'A', text: 'Fight Club', isCorrect: false },
+          { label: 'B', text: 'The Matrix', isCorrect: true },
+          { label: 'C', text: 'The Sixth Sense', isCorrect: false },
+          { label: 'D', text: 'Eyes Wide Shut', isCorrect: false },
+        ],
+      },
+      {
+        code: 'CIN-Q-003',
+        type: 'MCQ_4',
+        prompt: '¿Quién protagonizó "Forrest Gump" (1994)?',
+        explanation: 'Tom Hanks, ganador del Oscar por el papel.',
+        difficulty: Difficulty.FACIL,
+        options: [
+          { label: 'A', text: 'Tom Hanks', isCorrect: true },
+          { label: 'B', text: 'Kevin Costner', isCorrect: false },
+          { label: 'C', text: 'Robin Williams', isCorrect: false },
+          { label: 'D', text: 'Bill Murray', isCorrect: false },
+        ],
+      },
+      {
+        code: 'CIN-Q-004',
+        type: 'MCQ_4',
+        prompt: '¿Qué película ganó el Oscar a Mejor Película en 1995 (ceremonia de 1994)?',
+        explanation: 'Schindler\'s List (Spielberg) ganó Mejor Película en 1994. Forrest Gump ganó en 1995.',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: 'Schindler\'s List', isCorrect: true },
+          { label: 'B', text: 'Forrest Gump', isCorrect: false },
+          { label: 'C', text: 'Pulp Fiction', isCorrect: false },
+          { label: 'D', text: 'The Shawshank Redemption', isCorrect: false },
+        ],
+      },
+      {
+        code: 'CIN-Q-005',
+        type: 'MCQ_4',
+        prompt: '¿Quién dirigió "The Big Lebowski" (1998)?',
+        explanation: 'Coen Brothers (Joel & Ethan), con Jeff Bridges como "The Dude".',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: 'Quentin Tarantino', isCorrect: false },
+          { label: 'B', text: 'Coen Brothers', isCorrect: true },
+          { label: 'C', text: 'David Fincher', isCorrect: false },
+          { label: 'D', text: 'Paul Thomas Anderson', isCorrect: false },
+        ],
+      },
+    ],
+  },
+  {
+    quizCode: 'HIS-441',
+    questions: [
+      {
+        code: 'HIS-Q-001',
+        type: 'MCQ_4',
+        prompt: '¿En qué año cayó el Imperio Romano de Occidente?',
+        explanation: '476 d.C., cuando Odoacro depuso a Rómulo Augústulo.',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: '395 d.C.', isCorrect: false },
+          { label: 'B', text: '476 d.C.', isCorrect: true },
+          { label: 'C', text: '800 d.C.', isCorrect: false },
+          { label: 'D', text: '1453 d.C.', isCorrect: false },
+        ],
+      },
+      {
+        code: 'HIS-Q-002',
+        type: 'MCQ_4',
+        prompt: '¿Qué conflicto religioso-militar duró aproximadamente 200 años entre cristianos y musulmanes por Tierra Santa?',
+        explanation: 'Las Cruzadas (1096-1291), aunque con pausas largas, abarcan casi dos siglos.',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: 'Guerra de los Cien Años', isCorrect: false },
+          { label: 'B', text: 'Las Cruzadas', isCorrect: true },
+          { label: 'C', text: 'Reconquista', isCorrect: false },
+          { label: 'D', text: 'Guerra de las Rosas', isCorrect: false },
+        ],
+      },
+      {
+        code: 'HIS-Q-003',
+        type: 'MCQ_4',
+        prompt: '¿Qué dinastía gobernó China durante el siglo XIII-XIV tras la conquista mongol?',
+        explanation: 'Dinastía Yuan, fundada por Kublai Khan, nieto de Gengis Khan.',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: 'Dinastía Ming', isCorrect: false },
+          { label: 'B', text: 'Dinastía Yuan', isCorrect: true },
+          { label: 'C', text: 'Dinastía Qing', isCorrect: false },
+          { label: 'D', text: 'Dinastía Tang', isCorrect: false },
+        ],
+      },
+      {
+        code: 'HIS-Q-004',
+        type: 'MCQ_4',
+        prompt: '¿Quién fue el primer emperador del Sacro Imperio Romano Germánico, coronado en 800 d.C.?',
+        explanation: 'Carlomagno, coronado por el Papa León III el día de Navidad del 800.',
+        difficulty: Difficulty.INTERMEDIO,
+        options: [
+          { label: 'A', text: 'Carlomagno', isCorrect: true },
+          { label: 'B', text: 'Otón I', isCorrect: false },
+          { label: 'C', text: 'Federico Barbarroja', isCorrect: false },
+          { label: 'D', text: 'Carlos V', isCorrect: false },
+        ],
+      },
+      {
+        code: 'HIS-Q-005',
+        type: 'MCQ_4',
+        prompt: '¿En qué año terminó la Guerra de los Cien Años?',
+        explanation: '1453, con la victoria francesa en Castillon, expulsando a los ingleses de casi todo el continente.',
+        difficulty: Difficulty.EXPERTO,
+        options: [
+          { label: 'A', text: '1415', isCorrect: false },
+          { label: 'B', text: '1429', isCorrect: false },
+          { label: 'C', text: '1453', isCorrect: true },
+          { label: 'D', text: '1492', isCorrect: false },
+        ],
+      },
+    ],
+  },
+];
+
+async function seedQuestions(authorId: string) {
+  console.log('\n🌱 Seed de preguntas...');
+
+  for (const group of quizQuestions) {
+    const quiz = await prisma.quiz.findUnique({
+      where: { code: group.quizCode },
+    });
+
+    if (!quiz) {
+      console.warn(`  ⚠️  Quiz "${group.quizCode}" no existe, saltando`);
+      continue;
+    }
+
+    let order = 0;
+    for (const q of group.questions) {
+      const { options, ...questionData } = q;
+
+      const existing = await prisma.question.findUnique({
+        where: { code: q.code },
+      });
+
+      let question;
+      if (existing) {
+        question = await prisma.question.update({
+          where: { code: q.code },
+          data: { ...questionData, authorId },
+        });
+        await prisma.questionOption.deleteMany({
+          where: { questionId: question.id },
+        });
+      } else {
+        question = await prisma.question.create({
+          data: {
+            ...questionData,
+            authorId,
+            options: {
+              create: options.map((opt, idx) => ({
+                label: opt.label,
+                text: opt.text,
+                isCorrect: opt.isCorrect,
+                explanation: opt.explanation,
+                order: idx,
+              })),
+            },
+          },
+        });
+      }
+
+      // Recrear opciones si es update (deleteMany arriba)
+      if (existing) {
+        await prisma.questionOption.createMany({
+          data: options.map((opt, idx) => ({
+            questionId: question.id,
+            label: opt.label,
+            text: opt.text,
+            isCorrect: opt.isCorrect,
+            explanation: opt.explanation,
+            order: idx,
+          })),
+        });
+      }
+
+      // Asociar a quiz
+      await prisma.quizQuestion.upsert({
+        where: {
+          quizId_questionId: { quizId: quiz.id, questionId: question.id },
+        },
+        update: { order },
+        create: { quizId: quiz.id, questionId: question.id, order },
+      });
+
+      order++;
+    }
+
+    // Actualizar questionCount del quiz
+    await prisma.quiz.update({
+      where: { id: quiz.id },
+      data: { questionCount: order },
+    });
+
+    console.log(`  ✓ ${group.quizCode}: ${group.questions.length} preguntas`);
+  }
+}
