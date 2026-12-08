@@ -16,7 +16,7 @@ import { QuizzesService } from './quizzes.service';
 
 @Controller('quizzes')
 export class QuizzesController {
-  constructor(private readonly quizzesService: QuizzesService) {}
+  constructor(private readonly quizzesService: QuizzesService) { }
 
   // ---- Públicos ----
 
@@ -24,6 +24,12 @@ export class QuizzesController {
   @Get()
   findAll(@Query() query: QueryQuizzesDto) {
     return this.quizzesService.findAll(query);
+  }
+
+  @Public()
+  @Get(':slug/play')
+  getQuestionsForPlay(@Param('slug') slug: string) {
+    return this.quizzesService.getQuestionsForPlay(slug);
   }
 
   @Public()
