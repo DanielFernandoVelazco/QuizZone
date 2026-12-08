@@ -20,7 +20,7 @@ model User {
   email        String   @unique
   username     String   @unique
   displayName  String
-  bio          String?  @db.VarChar(160)      // ← NUEVO
+  bio          String?  @db.VarChar(160) // ← NUEVO
   passwordHash String?
   avatarUrl    String?
   role         Role     @default(USER)
@@ -29,8 +29,9 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  refreshTokens RefreshToken[]
-  deviceSessions DeviceSession[]            
+  refreshTokens   RefreshToken[]
+  deviceSessions  DeviceSession[]
+  authoredQuizzes Quiz[]          @relation("QuizAuthor")
 
   @@index([username])
   @@index([role])
@@ -93,6 +94,81 @@ model Category {
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
+  quizzes Quiz[]
+
   @@index([slug])
   @@index([isActive])
+}
+
+// =============================================================
+// QUIZZES
+// =============================================================
+
+enum QuizStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  INACTIVE
+  ARCHIVED
+}
+
+enum QuizMode {
+  STANDARD
+  BLITZ
+  SURVIVAL
+  DAILY
+  BATTLE
+}
+
+model Quiz {
+  id                 String     @id @default(cuid())
+  code               String     @unique
+  slug               String     @unique
+  title              String
+  description        String?    @db.Text
+  imageUrl           String?
+  categoryId         String
+  difficulty         Difficulty @default(INTERMEDIO)
+  mode               QuizMode   @default(STANDARD)
+  questionCount      Int        @default(0)
+  estimatedMinutes   Int        @default(10)
+  secondsPerQuestion Int        @default(30)
+  lives              Int        @default(3)
+  requiredAccuracy   Int        @default(80)
+  xpReward           Int        @default(300)
+  coinReward         Int        @default(50)
+  status             QuizStatus @default(DRAFT)
+  authorId           String
+  version            String     @default("1.0")
+  season             String?
+  isFeatured         Boolean    @default(false)
+  publishedAt        DateTime?
+  playCount          Int        @default(0)
+  avgRating          Float      @default(0)
+  ratingCount        Int        @default(0)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  category Category  @relation(fields: [categoryId], references: [id])
+  author   User      @relation("QuizAuthor", fields: [authorId], references: [id])
+  tags     QuizTag[]
+
+  @@index([status, categoryId])
+  @@index([slug])
+  @@index([isFeatured])
+}
+
+model Tag {
+  id      String    @id @default(cuid())
+  name    String    @unique
+  quizzes QuizTag[]
+}
+
+model QuizTag {
+  quizId String
+  tagId  String
+  quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([quizId, tagId])
 }
