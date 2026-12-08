@@ -20,7 +20,7 @@ model User {
   email        String   @unique
   username     String   @unique
   displayName  String
-  bio          String?  @db.VarChar(160) // ← NUEVO
+  bio          String?  @db.VarChar(160)
   passwordHash String?
   avatarUrl    String?
   role         Role     @default(USER)
@@ -29,9 +29,10 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  refreshTokens   RefreshToken[]
-  deviceSessions  DeviceSession[]
-  authoredQuizzes Quiz[]          @relation("QuizAuthor")
+  refreshTokens     RefreshToken[]
+  deviceSessions    DeviceSession[]
+  authoredQuizzes   Quiz[]          @relation("QuizAuthor")
+  authoredQuestions Question[]      @relation("QuestionAuthor")
 
   @@index([username])
   @@index([role])
@@ -149,9 +150,10 @@ model Quiz {
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
-  category Category  @relation(fields: [categoryId], references: [id])
-  author   User      @relation("QuizAuthor", fields: [authorId], references: [id])
-  tags     QuizTag[]
+  category  Category       @relation(fields: [categoryId], references: [id])
+  author    User           @relation("QuizAuthor", fields: [authorId], references: [id])
+  tags      QuizTag[]
+  questions QuizQuestion[]
 
   @@index([status, categoryId])
   @@index([slug])
@@ -171,4 +173,78 @@ model QuizTag {
   tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
 
   @@id([quizId, tagId])
+}
+
+// =============================================================
+// PREGUNTAS
+// =============================================================
+
+enum QuestionType {
+  MCQ_4
+  TRUE_FALSE
+  CODE_SNIPPET
+  ORDER
+}
+
+enum QuestionStatus {
+  DRAFT
+  ACTIVE
+  REVIEW
+  ORPHANED
+  ARCHIVED
+}
+
+model Question {
+  id                      String         @id @default(cuid())
+  code                    String         @unique
+  type                    QuestionType   @default(MCQ_4)
+  prompt                  String         @db.Text
+  codeBlockLanguage       String?
+  codeBlockContent        String?        @db.Text
+  explanation             String?        @db.Text
+  difficulty              Difficulty     @default(INTERMEDIO)
+  status                  QuestionStatus @default(ACTIVE)
+  avgResponseTimeSeconds  Float          @default(0)
+  expectedResponseTimeSec Float          @default(25)
+  discriminationIndex     Float          @default(0)
+  ambiguityReports        Int            @default(0)
+  selectionRates          Json?
+  authorId                String
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  author  User             @relation("QuestionAuthor", fields: [authorId], references: [id])
+  options QuestionOption[]
+  quizzes QuizQuestion[]
+
+  @@index([status])
+  @@index([type])
+  @@index([code])
+}
+
+model QuestionOption {
+  id            String   @id @default(cuid())
+  questionId    String
+  label         String
+  text          String   @db.Text
+  explanation   String?  @db.Text
+  isCorrect     Boolean  @default(false)
+  selectionRate Float    @default(0)
+  order         Int      @default(0)
+  question      Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, label])
+  @@index([questionId, order])
+}
+
+model QuizQuestion {
+  quizId     String
+  questionId String
+  order      Int      @default(0)
+  points     Int      @default(1)
+  quiz       Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([quizId, questionId])
+  @@index([quizId, order])
 }
