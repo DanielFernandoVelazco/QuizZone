@@ -41,7 +41,7 @@ const QUIZ_LIST_SELECT = {
 
 @Injectable()
 export class QuizzesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async findAll(query: QueryQuizzesDto) {
     const {
@@ -156,19 +156,19 @@ export class QuizzesService {
         ...(dto.status === 'PUBLISHED' && { publishedAt: new Date() }),
         ...(tags &&
           tags.length > 0 && {
-            tags: {
-              create: await Promise.all(
-                tags.map(async (name) => {
-                  const tag = await this.prisma.tag.upsert({
-                    where: { name },
-                    create: { name },
-                    update: {},
-                  });
-                  return { tagId: tag.id };
-                }),
-              ),
-            },
-          }),
+          tags: {
+            create: await Promise.all(
+              tags.map(async (name) => {
+                const tag = await this.prisma.tag.upsert({
+                  where: { name },
+                  create: { name },
+                  update: {},
+                });
+                return { tagId: tag.id };
+              }),
+            ),
+          },
+        }),
       },
       select: QUIZ_LIST_SELECT,
     });
@@ -238,5 +238,82 @@ export class QuizzesService {
     });
 
     return { success: true, message: `Quiz "${slug}" archivado` };
+  }
+
+  /**
+ * Devuelve las preguntas de un quiz SIN las respuestas correctas.
+ * Es lo que consume el frontend al iniciar una partida.
+ */
+  async getQuestionsForPlay(slug: string) {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { slug },
+      select: {
+        id: true,
+        code: true,
+        slug: true,
+        title: true,
+        lives: true,
+        secondsPerQuestion: true,
+        xpReward: true,
+        coinReward: true,
+        requiredAccuracy: true,
+        questions: {
+          orderBy: { order: 'asc' },
+          select: {
+            order: true,
+            points: true,
+            question: {
+              select: {
+                id: true,
+                code: true,
+                type: true,
+                prompt: true,
+                codeBlockLanguage: true,
+                codeBlockContent: true,
+                difficulty: true,
+                options: {
+                  orderBy: { order: 'asc' },
+                  select: {
+                    id: true,
+                    label: true,
+                    text: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!quiz) {
+      throw new NotFoundException(`Quiz "${slug}" no encontrado`);
+    }
+
+    if (quiz.questions.length === 0) {
+      throw new NotFoundException(
+        `El quiz "${slug}" no tiene preguntas disponibles`,
+      );
+    }
+
+    return {
+      quiz: {
+        id: quiz.id,
+        code: quiz.code,
+        slug: quiz.slug,
+        title: quiz.title,
+        lives: quiz.lives,
+        secondsPerQuestion: quiz.secondsPerQuestion,
+        xpReward: quiz.xpReward,
+        coinReward: quiz.coinReward,
+        requiredAccuracy: quiz.requiredAccuracy,
+        totalQuestions: quiz.questions.length,
+      },
+      questions: quiz.questions.map((q) => ({
+        order: q.order,
+        points: q.points,
+        ...q.question,
+      })),
+    };
   }
 }
