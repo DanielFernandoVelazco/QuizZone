@@ -31,10 +31,11 @@ model User {
 
   refreshTokens     RefreshToken[]
   deviceSessions    DeviceSession[]
-  authoredQuizzes   Quiz[]          @relation("QuizAuthor")
-  authoredQuestions Question[]      @relation("QuestionAuthor")
+  authoredQuizzes   Quiz[]            @relation("QuizAuthor")
+  authoredQuestions Question[]        @relation("QuestionAuthor")
   attempts          Attempt[]
   userStats         UserStats?
+  userAchievements  UserAchievement[]
 
   @@index([username])
   @@index([role])
@@ -337,4 +338,62 @@ model UserStats {
   avgTimePerQuestion Float    @default(0)
   updatedAt          DateTime @updatedAt
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// =============================================================
+// GAMIFICACIÓN
+// =============================================================
+
+enum Rarity {
+  COMMON
+  RARE
+  EPIC
+  MYTHIC
+  LEGENDARY
+}
+
+enum AchievementState {
+  LOCKED
+  IN_PROGRESS
+  UNLOCKED
+}
+
+model Achievement {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  name            String
+  description     String   @db.Text
+  criteria        Json
+  rarity          Rarity
+  level           Int      @default(1)
+  ap              Int      @default(0)
+  category        String
+  isSecret        Boolean  @default(false)
+  rewards         Json
+  icon            String
+  earnedByPercent Float    @default(0)
+  createdAt       DateTime @default(now())
+
+  userAchievements UserAchievement[]
+
+  @@index([rarity])
+  @@index([category])
+}
+
+model UserAchievement {
+  id            String           @id @default(cuid())
+  userId        String
+  achievementId String
+  state         AchievementState @default(LOCKED)
+  progress      Int              @default(0)
+  target        Int              @default(1)
+  isFeatured    Boolean          @default(false)
+  unlockedAt    DateTime?
+  updatedAt     DateTime         @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId, state])
 }
