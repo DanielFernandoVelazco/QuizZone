@@ -33,6 +33,8 @@ model User {
   deviceSessions    DeviceSession[]
   authoredQuizzes   Quiz[]          @relation("QuizAuthor")
   authoredQuestions Question[]      @relation("QuestionAuthor")
+  attempts          Attempt[]
+  userStats         UserStats?
 
   @@index([username])
   @@index([role])
@@ -154,6 +156,7 @@ model Quiz {
   author    User           @relation("QuizAuthor", fields: [authorId], references: [id])
   tags      QuizTag[]
   questions QuizQuestion[]
+  attempts  Attempt[]
 
   @@index([status, categoryId])
   @@index([slug])
@@ -213,9 +216,10 @@ model Question {
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
 
-  author  User             @relation("QuestionAuthor", fields: [authorId], references: [id])
-  options QuestionOption[]
-  quizzes QuizQuestion[]
+  author         User             @relation("QuestionAuthor", fields: [authorId], references: [id])
+  options        QuestionOption[]
+  quizzes        QuizQuestion[]
+  attemptAnswers AttemptAnswer[]
 
   @@index([status])
   @@index([type])
@@ -247,4 +251,90 @@ model QuizQuestion {
 
   @@id([quizId, questionId])
   @@index([quizId, order])
+}
+
+// =============================================================
+// GAMEPLAY
+// =============================================================
+
+enum AttemptStatus {
+  IN_PROGRESS
+  PAUSED
+  COMPLETED
+  ABANDONED
+  TIMEOUT
+}
+
+model Attempt {
+  id                   String        @id @default(cuid())
+  userId               String
+  quizId               String
+  status               AttemptStatus @default(IN_PROGRESS)
+  currentQuestionIndex Int           @default(0)
+  lives                Int
+  streak               Int           @default(0)
+  bestStreak           Int           @default(0)
+  multiplier           Float         @default(1.0)
+  liveScore            Int           @default(0)
+
+  totalScore   Int?
+  accuracy     Float?
+  correctCount Int?
+  wrongCount   Int?
+  timeSpentMs  Int?
+  rank         String?
+  xpEarned     Int?
+  coinsEarned  Int?
+  levelBefore  Int?
+  levelAfter   Int?
+  isVictory    Boolean?
+
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz    Quiz            @relation(fields: [quizId], references: [id])
+  answers AttemptAnswer[]
+
+  @@index([userId, status])
+  @@index([quizId, finishedAt])
+  @@index([userId, startedAt])
+}
+
+model AttemptAnswer {
+  id               String    @id @default(cuid())
+  attemptId        String
+  questionId       String
+  order            Int
+  selectedOptionId String?
+  isCorrect        Boolean   @default(false)
+  reactionTimeMs   Int       @default(0)
+  timeExpired      Boolean   @default(false)
+  answeredAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId, order])
+}
+
+model UserStats {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  level              Int      @default(1)
+  totalXp            Int      @default(0)
+  currentLevelXp     Int      @default(0)
+  xpToNextLevel      Int      @default(5000)
+  pulseCoins         Int      @default(0)
+  achievementPoints  Int      @default(0)
+  streakDays         Int      @default(0)
+  bestStreak         Int      @default(0)
+  accuracyAvg        Float    @default(0)
+  quizzesCompleted   Int      @default(0)
+  quizzesStarted     Int      @default(0)
+  avgTimePerQuestion Float    @default(0)
+  updatedAt          DateTime @updatedAt
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
