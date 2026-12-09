@@ -1,4 +1,11 @@
-import { PrismaClient, Difficulty, QuizMode, QuizStatus, Role } from '@prisma/client';
+import {
+  PrismaClient,
+  Prisma,
+  Difficulty,
+  QuizMode,
+  QuizStatus,
+  Role,
+} from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -161,6 +168,180 @@ const quizzes: QuizSeed[] = [
   },
 ];
 
+// =============================================================
+// ACHIEVEMENTS
+// =============================================================
+
+interface AchievementSeed {
+  code: string;
+  name: string;
+  description: string;
+  rarity: 'COMMON' | 'RARE' | 'EPIC' | 'MYTHIC' | 'LEGENDARY';
+  level: number;
+  ap: number;
+  category: string;
+  icon: string;
+  rewards: { xp: number; coins: number; title?: string; frame?: string };
+  criteria: Prisma.InputJsonValue;
+  earnedByPercent: number;
+}
+
+const achievements: AchievementSeed[] = [
+  {
+    code: 'FIRST_QUIZ',
+    name: 'Primer Paso',
+    description: 'Completa tu primer quiz. Todo gran viaje comienza con un solo paso.',
+    rarity: 'COMMON',
+    level: 1,
+    ap: 25,
+    category: 'PROGRESSION',
+    icon: 'play_circle',
+    rewards: { xp: 100, coins: 20 },
+    criteria: { type: 'QUIZZES_COMPLETED', target: 1 },
+    earnedByPercent: 95,
+  },
+  {
+    code: 'PERFECT_SCORE',
+    name: 'Perfección Absoluta',
+    description: 'Consigue un 100% de precisión en cualquier quiz.',
+    rarity: 'EPIC',
+    level: 2,
+    ap: 150,
+    category: 'MASTERY',
+    icon: 'workspace_premium',
+    rewards: { xp: 500, coins: 100, frame: 'gold' },
+    criteria: { type: 'PERFECT_ATTEMPT', target: 1 },
+    earnedByPercent: 8,
+  },
+  {
+    code: 'STREAK_7',
+    name: 'Racha de Fuego',
+    description: 'Mantén una racha de 7 respuestas correctas consecutivas.',
+    rarity: 'RARE',
+    level: 1,
+    ap: 75,
+    category: 'SPEED',
+    icon: 'local_fire_department',
+    rewards: { xp: 250, coins: 50 },
+    criteria: { type: 'BEST_STREAK', target: 7 },
+    earnedByPercent: 32,
+  },
+  {
+    code: 'STREAK_20',
+    name: 'Imparable',
+    description: 'Mantén una racha de 20 respuestas correctas consecutivas.',
+    rarity: 'MYTHIC',
+    level: 3,
+    ap: 400,
+    category: 'SPEED',
+    icon: 'whatshot',
+    rewards: { xp: 1500, coins: 400, frame: 'flame', title: 'Imparable' },
+    criteria: { type: 'BEST_STREAK', target: 20 },
+    earnedByPercent: 2,
+  },
+  {
+    code: 'SPEED_DEMON',
+    name: 'Velocidad Sónica',
+    description: 'Responde 10 preguntas en promedio en menos de 4 segundos.',
+    rarity: 'LEGENDARY',
+    level: 4,
+    ap: 500,
+    category: 'SPEED',
+    icon: 'bolt',
+    rewards: { xp: 2000, coins: 500, title: 'Velocista' },
+    criteria: { type: 'AVG_TIME', target: 4 },
+    earnedByPercent: 1,
+  },
+  {
+    code: 'SCHOLAR_10',
+    name: 'Erudito',
+    description: 'Completa 10 quizzes en total.',
+    rarity: 'RARE',
+    level: 2,
+    ap: 100,
+    category: 'PROGRESSION',
+    icon: 'school',
+    rewards: { xp: 500, coins: 75 },
+    criteria: { type: 'QUIZZES_COMPLETED', target: 10 },
+    earnedByPercent: 20,
+  },
+  {
+    code: 'LEVEL_10',
+    name: 'Veterano',
+    description: 'Alcanza el nivel 10.',
+    rarity: 'EPIC',
+    level: 3,
+    ap: 250,
+    category: 'PROGRESSION',
+    icon: 'military_tech',
+    rewards: { xp: 800, coins: 200, frame: 'veteran' },
+    criteria: { type: 'LEVEL', target: 10 },
+    earnedByPercent: 12,
+  },
+  {
+    code: 'NIGHT_OWL',
+    name: 'Búho Nocturno',
+    description: 'Completa un quiz en horario nocturno.',
+    rarity: 'RARE',
+    level: 1,
+    ap: 60,
+    category: 'SECRETS',
+    icon: 'nightlight',
+    rewards: { xp: 200, coins: 40 },
+    criteria: { type: 'TIME_WINDOW', from: 2, to: 5 },
+    earnedByPercent: 4,
+  },
+  {
+    code: 'POLYMATH',
+    name: 'Polímata',
+    description: 'Completa al menos 1 quiz en 5 categorías diferentes.',
+    rarity: 'EPIC',
+    level: 3,
+    ap: 300,
+    category: 'MASTERY',
+    icon: 'auto_stories',
+    rewards: { xp: 1000, coins: 250, frame: 'cosmic' },
+    criteria: { type: 'CATEGORIES_PLAYED', target: 5 },
+    earnedByPercent: 6,
+  },
+];
+
+async function seedAchievements() {
+  console.log('\n🌱 Seed de achievements...');
+  for (const a of achievements) {
+    await prisma.achievement.upsert({
+      where: { code: a.code },
+      update: {
+        name: a.name,
+        description: a.description,
+        rarity: a.rarity,
+        level: a.level,
+        ap: a.ap,
+        category: a.category,
+        icon: a.icon,
+        rewards: a.rewards,
+        criteria: a.criteria,
+        earnedByPercent: a.earnedByPercent,
+      },
+      create: {
+        code: a.code,
+        name: a.name,
+        description: a.description,
+        rarity: a.rarity,
+        level: a.level,
+        ap: a.ap,
+        category: a.category,
+        icon: a.icon,
+        rewards: a.rewards,
+        criteria: a.criteria,
+        earnedByPercent: a.earnedByPercent,
+      },
+    });
+    console.log(`  ✓ [${a.rarity}] ${a.name}`);
+  }
+}
+
+
 async function seedCategories() {
   console.log('🌱 Seed de categorías...');
   for (const cat of categories) {
@@ -248,6 +429,7 @@ async function main() {
   const author = await seedSystemAuthor();
   await seedQuizzes(author.id);
   await seedQuestions(author.id);
+  await seedAchievements();
 
   const catCount = await prisma.category.count();
   const quizCount = await prisma.quiz.count();
@@ -259,6 +441,7 @@ async function main() {
   console.log(`   Quizzes:     ${quizCount}`);
   console.log(`   Preguntas:   ${questionCount}`);
   console.log(`   Opciones:    ${optionCount}`);
+  console.log(`   Achievements: ${await prisma.achievement.count()}`);
 }
 
 main()
