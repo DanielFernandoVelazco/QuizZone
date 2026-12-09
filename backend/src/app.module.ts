@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { AchievementsModule } from './achievements/achievements.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AttemptsModule } from './attempts/attempts.module';
@@ -11,7 +12,9 @@ import { CategoriesModule } from './categories/categories.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { QuestionsModule } from './questions/questions.module';
 import { QuizzesModule } from './quizzes/quizzes.module';
+import { RankingModule } from './ranking/ranking.module';
 import { RedisModule } from './redis/redis.module';
+import { StatsModule } from './stats/stats.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -25,6 +28,9 @@ import { UsersModule } from './users/users.module';
     QuizzesModule,
     QuestionsModule,
     AttemptsModule,
+    RankingModule,
+    AchievementsModule,
+    StatsModule,
   ],
   controllers: [AppController],
   providers: [
@@ -33,4 +39,4 @@ import { UsersModule } from './users/users.module';
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
-export class AppModule {}
+export class AppModule { }
