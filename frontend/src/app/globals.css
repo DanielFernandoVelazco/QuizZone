@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+.dark {
+  --surface: 11 19 38;
+  --surface-dim: 11 19 38;
+  --surface-bright: 49 57 77;
+  --surface-container-lowest: 6 14 32;
+  --surface-container-low: 19 27 46;
+  --surface-container: 23 31 51;
+  --surface-container-high: 34 42 61;
+  --surface-container-highest: 45 52 73;
+
+  --on-surface: 218 226 253;
+  --on-surface-variant: 199 196 215;
+
+  --primary: 192 193 255;
+  --primary-container: 128 131 255;
+  --on-primary: 16 0 169;
+  --on-primary-container: 13 0 150;
+
+  --secondary: 195 192 255;
+  --secondary-container: 54 38 206;
+  --on-secondary: 29 0 165;
+  --on-secondary-container: 179 177 255;
+
+  --tertiary: 255 185 95;
+  --tertiary-container: 202 129 0;
+  --on-tertiary: 71 42 0;
+  --on-tertiary-container: 62 36 0;
+
+  --error: 255 180 171;
+  --error-container: 147 0 10;
+  --on-error: 105 0 5;
+  --on-error-container: 255 218 214;
+
+  --outline: 144 143 160;
+  --outline-variant: 70 69 84;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background-color: rgb(var(--surface));
+    color: rgb(var(--on-surface));
+  }
+
+  main> :first-child {
+    margin-top: 0 !important;
+  }
+
+  main> :last-child {
+    margin-bottom: 0 !important;
+  }
+
+  ::selection {
+    background-color: rgb(var(--primary-container));
+    color: rgb(var(--on-primary-container));
+  }
+
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}
