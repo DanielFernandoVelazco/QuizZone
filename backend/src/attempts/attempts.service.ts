@@ -11,6 +11,7 @@ import {
   Prisma,
   QuestionType,
 } from '@prisma/client';
+import { AchievementsService } from '../achievements/achievements.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SubmitAnswerDto } from './dto';
 import {
@@ -81,7 +82,10 @@ const ATTEMPT_WITH_RELATIONS = {
 
 @Injectable()
 export class AttemptsService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly achievementsService: AchievementsService,
+  ) { }
 
   async start(userId: string, quizSlug: string) {
     const quiz = await this.prisma.quiz.findUnique({
@@ -396,7 +400,7 @@ export class AttemptsService {
     if (attempt.status === 'IN_PROGRESS' || attempt.status === 'PAUSED') {
       throw new BadRequestException('El intento aún no ha finalizado');
     }
-    return this.buildResult(attempt as unknown as AttemptForResult);
+    return this.buildResult(attempt as unknown as AttemptForResult, []);
   }
 
   async getReview(userId: string, attemptId: string) {
@@ -463,7 +467,7 @@ export class AttemptsService {
       quizSlug: attempt.quiz.slug,
       quizTitle: attempt.quiz.title,
       status: attempt.status,
-      summary: this.buildResult(attempt as unknown as AttemptForResult),
+      summary: this.buildResult(attempt as unknown as AttemptForResult, []),
       questions: items,
     };
   }
@@ -553,7 +557,7 @@ export class AttemptsService {
     }
 
     if (attempt.totalScore !== null) {
-      return this.buildResult(attempt as unknown as AttemptForResult);
+      return this.buildResult(attempt as unknown as AttemptForResult, []);
     }
 
     const totalAnswered = attempt.answers.filter(
@@ -620,6 +624,9 @@ export class AttemptsService {
           timeSpentMs / Math.max(totalAnswered, 1) / 1000) /
         (completedBefore + 1);
 
+    // ← FIX: actualizar bestStreak en UserStats
+    const newBestStreak = Math.max(userStats.bestStreak, attempt.bestStreak);
+
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.userStats.update({
         where: { userId: attempt.user.id },
@@ -632,6 +639,7 @@ export class AttemptsService {
           accuracyAvg: newAccuracyAvg,
           avgTimePerQuestion: newAvgTime,
           quizzesCompleted: { increment: finishedProperly ? 1 : 0 },
+          bestStreak: newBestStreak,
         },
       });
 
@@ -654,10 +662,46 @@ export class AttemptsService {
       });
     });
 
-    return this.buildResult(updated as unknown as AttemptForResult);
+    // Evaluar y desbloquear achievements (suma rewards a UserStats)
+    const categoriesPlayedResult = await this.prisma.$queryRaw<
+      Array<{ count: bigint }>
+    >`
+      SELECT COUNT(DISTINCT q."categoryId")::bigint as count
+      FROM "Attempt" a
+      INNER JOIN "Quiz" q ON q.id = a."quizId"
+      WHERE a."userId" = ${attempt.user.id} AND a.status = 'COMPLETED'
+    `;
+
+    const unlockedAchievements =
+      await this.achievementsService.checkAndUnlockAchievements(
+        attempt.user.id,
+        {
+          accuracy: roundedAccuracy,
+          correctCount,
+          bestStreak: attempt.bestStreak,
+          categoriesPlayed: Number(categoriesPlayedResult[0]?.count ?? 0),
+          playedAt: attempt.finishedAt ?? new Date(),
+          isVictory,
+        },
+      );
+
+    return this.buildResult(
+      updated as unknown as AttemptForResult,
+      unlockedAchievements,
+    );
   }
 
-  private buildResult(attempt: AttemptForResult) {
+  private buildResult(
+    attempt: AttemptForResult,
+    unlockedAchievements: Array<{
+      code: string;
+      name: string;
+      description: string;
+      rarity: string;
+      ap: number;
+      rewards: { xp: number; coins: number; title?: string; frame?: string };
+    }>,
+  ) {
     return {
       attemptId: attempt.id,
       quiz: {
@@ -680,6 +724,7 @@ export class AttemptsService {
       levelBefore: attempt.levelBefore ?? 1,
       levelAfter: attempt.levelAfter ?? 1,
       leveledUp: (attempt.levelAfter ?? 1) > (attempt.levelBefore ?? 1),
+      unlockedAchievements,
     };
   }
 }
