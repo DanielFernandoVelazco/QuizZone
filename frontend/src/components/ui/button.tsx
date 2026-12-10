@@ -12,14 +12,15 @@ type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-primary text-on-primary hover:bg-primary-container shadow-[0_0_24px_-2px_rgba(192,193,255,0.5)] hover:shadow-[0_0_32px_0_rgba(192,193,255,0.7)]',
-  secondary: 'bg-secondary-container text-on-secondary hover:brightness-110',
+    'bg-primary !text-on-primary hover:bg-primary-container shadow-[0_0_24px_-2px_rgba(192,193,255,0.5)] hover:shadow-[0_0_32px_0_rgba(192,193,255,0.7)]',
+  secondary:
+    'bg-secondary-container !text-on-secondary hover:brightness-110',
   tertiary:
-    'bg-tertiary text-on-tertiary hover:bg-tertiary-container shadow-[0_0_24px_-2px_rgba(255,185,95,0.4)]',
+    'bg-tertiary !text-on-tertiary hover:bg-tertiary-container shadow-[0_0_24px_-2px_rgba(255,185,95,0.4)]',
   ghost: 'bg-transparent text-on-surface hover:bg-surface-container-high',
   outline:
     'bg-transparent text-on-surface border border-outline-variant hover:bg-surface-container',
-  danger: 'bg-error text-on-error hover:brightness-110',
+  danger: 'bg-error !text-on-error hover:brightness-110',
 };
 
 const sizes: Record<Size, string> = {
