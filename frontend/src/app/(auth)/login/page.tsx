@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
@@ -23,6 +23,7 @@ interface LoginResponse {
 export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
   const next = searchParams.get('next') ?? '/';
 
   const [email, setEmail] = useState('');
@@ -33,6 +34,7 @@ export default function LoginPage() {
       api.post<LoginResponse>('/auth/login', data),
     onSuccess: (data) => {
       toast.success(`¡Bienvenido, ${data.user.displayName}!`);
+      queryClient.invalidateQueries({ queryKey: ['me'] });
       router.push(next);
       router.refresh();
     },
