@@ -71,8 +71,8 @@ export default async function RankingPage({
         </div>
       </section>
 
-      {/* Podium */}
-      {page === 1 && ranking.data.length >= 3 && (
+            {/* Podium — se muestra siempre que haya al menos 1 jugador */}
+      {page === 1 && ranking.data.length > 0 && (
         <section className="w-full px-margin pb-space-lg">
           <div className="max-w-7xl mx-auto">
             <Podium entries={ranking.data.slice(0, 3)} />
@@ -87,26 +87,28 @@ export default async function RankingPage({
         </div>
       </section>
 
-      {/* Table */}
-      <section className="w-full px-margin pb-space-xl">
-        <div className="max-w-7xl mx-auto flex flex-col gap-space-md">
-          <div className="flex items-center justify-between">
-            <h2 className="font-headline-md text-on-surface font-bold flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary">
-                leaderboard
-              </span>
-              Corredores Principales
-            </h2>
-          </div>
+      {/* Table — solo se muestra si hay jugadores fuera del top 3 */}
+      {ranking.data.length > 3 && (
+        <section className="w-full px-margin pb-space-xl">
+          <div className="max-w-7xl mx-auto flex flex-col gap-space-md">
+            <div className="flex items-center justify-between">
+              <h2 className="font-headline-md text-on-surface font-bold flex items-center gap-2">
+                <span className="material-symbols-outlined text-primary">
+                  leaderboard
+                </span>
+                Corredores Principales
+              </h2>
+            </div>
 
-          <LeaderboardTable
-            entries={ranking.data}
-            total={ranking.meta?.total ?? 0}
-            page={page}
-            totalPages={ranking.meta?.totalPages ?? 1}
-          />
-        </div>
-      </section>
+            <LeaderboardTable
+              entries={ranking.data}
+              total={ranking.meta?.total ?? 0}
+              page={page}
+              totalPages={ranking.meta?.totalPages ?? 1}
+            />
+          </div>
+        </section>
+      )}
     </div>
   );
 }
