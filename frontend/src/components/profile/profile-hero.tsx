@@ -16,9 +16,16 @@ interface ProfileHeroProps {
     rankTitle: string;
     pulseCoins: number;
   } | null;
+  isOwnProfile?: boolean;
+  position?: number | null;
 }
 
-export function ProfileHero({ user, stats }: ProfileHeroProps) {
+export function ProfileHero({
+  user,
+  stats,
+  isOwnProfile = true,
+  position,
+}: ProfileHeroProps) {
   const memberSince = new Date(user.createdAt).toLocaleDateString('es', {
     month: 'long',
     year: 'numeric',
@@ -98,15 +105,28 @@ export function ProfileHero({ user, stats }: ProfileHeroProps) {
           </div>
 
           {/* CTA */}
-          <div className="flex items-center gap-space-sm shrink-0">
-            <Link
-              href="/configuracion"
-              className="flex items-center gap-space-xs px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-all shadow-[0_0_20px_-3px_rgba(99,102,241,0.45)]"
-            >
-              <span className="material-symbols-outlined text-lg">edit</span>
-              <span>Editar Perfil</span>
-            </Link>
-          </div>
+                    <div className="flex items-center gap-space-sm shrink-0">
+            {isOwnProfile ? (
+              <Link
+                href="/configuracion"
+                className="flex items-center gap-space-xs px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-all shadow-[0_0_20px_-3px_rgba(99,102,241,0.45)]"
+              >
+                <span className="material-symbols-outlined text-lg">
+                  edit
+                </span>
+                <span>Editar Perfil</span>
+              </Link>
+            ) : position ? (
+              <div className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-high text-on-surface shadow-md">
+                <span className="material-symbols-outlined text-tertiary">
+                  leaderboard
+                </span>
+                <span className="font-label-md text-label-md">
+                  #{position} global
+                </span>
+              </div>
+            ) : null}
+          </div>          
         </div>
 
         {/* Level capsule */}
