@@ -127,4 +127,126 @@ export class UsersService {
       },
     });
   }
+
+
+  async getPublicStats(username: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { username },
+      select: {
+        ...PUBLIC_USER_SELECT,
+        userStats: {
+          select: {
+            level: true,
+            totalXp: true,
+            currentLevelXp: true,
+            xpToNextLevel: true,
+            quizzesCompleted: true,
+            accuracyAvg: true,
+            bestStreak: true,
+            pulseCoins: true,
+            achievementPoints: true,
+            streakDays: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException(`Usuario @${username} no encontrado`);
+    }
+
+    const { userStats, ...userData } = user;
+
+    const [matches, achievements, position] = await Promise.all([
+      this.prisma.attempt.findMany({
+        where: {
+          userId: user.id,
+          status: { in: ['COMPLETED', 'TIMEOUT'] },
+        },
+        orderBy: { finishedAt: 'desc' },
+        take: 10,
+        include: {
+          quiz: {
+            select: {
+              slug: true,
+              title: true,
+              category: { select: { slug: true, name: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.userAchievement.findMany({
+        where: { userId: user.id, state: 'UNLOCKED' },
+        orderBy: { unlockedAt: 'desc' },
+        take: 6,
+        include: {
+          achievement: {
+            select: {
+              code: true,
+              name: true,
+              description: true,
+              rarity: true,
+              icon: true,
+              ap: true,
+            },
+          },
+        },
+      }),
+      userStats
+        ? this.prisma.userStats
+            .count({
+              where: {
+                OR: [
+                  { totalXp: { gt: userStats.totalXp } },
+                  {
+                    totalXp: userStats.totalXp,
+                    accuracyAvg: { gt: userStats.accuracyAvg },
+                  },
+                ],
+              },
+            })
+            .then((c) => c + 1)
+        : Promise.resolve(null as number | null),
+    ]);
+
+    return {
+      user: userData,
+      stats: userStats
+        ? {
+            ...userStats,
+            rankTitle: this.computeRankTitle(userStats.level),
+          }
+        : null,
+      position,
+      recentMatches: matches.map((m) => ({
+        attemptId: m.id,
+        quiz: m.quiz,
+        status: m.status,
+        accuracy: m.accuracy,
+        rank: m.rank,
+        xpEarned: m.xpEarned,
+        isVictory: m.isVictory,
+        finishedAt: m.finishedAt,
+      })),
+      topAchievements: achievements.map((ua) => ({
+        code: ua.achievement.code,
+        name: ua.achievement.name,
+        description: ua.achievement.description,
+        rarity: ua.achievement.rarity,
+        icon: ua.achievement.icon,
+        ap: ua.achievement.ap,
+        unlockedAt: ua.unlockedAt,
+      })),
+    };
+  }
+
+  private computeRankTitle(level: number): string {
+    if (level >= 50) return 'Gran Maestro Cósmico';
+    if (level >= 30) return 'Leyenda';
+    if (level >= 20) return 'Maestro';
+    if (level >= 15) return 'Élite';
+    if (level >= 10) return 'Veterano';
+    if (level >= 5) return 'Aventurero';
+    return 'Novato';
+  }
 }
