@@ -42,8 +42,16 @@ export function Podium({ entries }: { entries: Entry[] }) {
   const second = entries.find((e) => e.position === 2);
   const third = entries.find((e) => e.position === 3);
 
+  const count = entries.length;
+  const gridCols =
+    count === 1
+      ? 'md:grid-cols-1 md:max-w-md md:mx-auto'
+      : count === 2
+        ? 'md:grid-cols-2'
+        : 'md:grid-cols-3';
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-space-lg items-end">
+    <div className={`grid grid-cols-1 ${gridCols} gap-space-lg items-end`}>
       {second && <PodiumCard entry={second} index={2} />}
       {first && <PodiumCard entry={first} index={1} />}
       {third && <PodiumCard entry={third} index={3} />}
