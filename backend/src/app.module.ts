@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { AchievementsModule } from './achievements/achievements.module';
+import { AdminModule } from './admin/admin.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AttemptsModule } from './attempts/attempts.module';
@@ -31,6 +32,7 @@ import { UsersModule } from './users/users.module';
     RankingModule,
     AchievementsModule,
     StatsModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [
