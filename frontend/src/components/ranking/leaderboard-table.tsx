@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 interface Entry {
   position: number;
   user: { displayName: string; username: string };
@@ -64,21 +66,25 @@ export function LeaderboardTable({
                     {String(e.position).padStart(2, '0')}
                   </span>
                 </td>
-                <td className="py-3.5 px-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-primary-container/30 text-primary flex items-center justify-center font-bold shrink-0">
+                                <td className="py-3.5 px-4">
+                  <Link
+                    href={`/perfil/${e.user.username}`}
+                    className="flex items-center gap-3 group"
+                  >
+                    <div className="w-9 h-9 rounded-full bg-primary-container/30 text-primary flex items-center justify-center font-bold shrink-0 group-hover:scale-110 transition-transform">
                       {e.user.displayName.charAt(0).toUpperCase()}
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="font-label-md text-label-md text-on-surface font-semibold truncate">
+                      <span className="font-label-md text-label-md text-on-surface font-semibold truncate group-hover:text-primary transition-colors">
                         {e.user.displayName}
                       </span>
                       <span className="font-caption text-caption text-outline">
                         @{e.user.username}
                       </span>
                     </div>
-                  </div>
-                </td>
+                  </Link>
+                </td>               
+
                 <td className="py-3.5 px-4 hidden md:table-cell text-center">
                   <span className="px-2.5 py-1 rounded-full bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">
                     Lv {e.level}
