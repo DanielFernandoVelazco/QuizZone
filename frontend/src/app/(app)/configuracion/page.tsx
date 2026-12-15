@@ -10,7 +10,6 @@ import { NotificationsSection } from '@/components/settings/notifications-sectio
 import { PrivacySection } from '@/components/settings/privacy-section';
 import { SaveBar } from '@/components/settings/save-bar';
 import { SettingsNav } from '@/components/settings/settings-nav';
-import { Toggle } from '@/components/settings/toggle';
 
 interface MeUser {
   id: string;
@@ -65,19 +64,20 @@ export default function ConfiguracionPage() {
     useState<SettingsShape>(DEFAULT_SETTINGS);
   const [activeSection, setActiveSection] = useState('gameplay');
 
-  const { data: me } = useQuery<{ user: MeUser }>({
+  // ← FIX: /users/me devuelve el user DIRECTO (no { user: ... })
+  const { data: me } = useQuery<MeUser>({
     queryKey: ['me-settings'],
-    queryFn: () => api.get('/users/me'),
+    queryFn: () => api.get<MeUser>('/users/me'),
     staleTime: 5 * 60 * 1000,
   });
 
   // Hidratar desde el usuario
   useEffect(() => {
-    if (me?.user) {
+    if (me) {
       const next: SettingsShape = {
         ...DEFAULT_SETTINGS,
-        displayName: me.user.displayName,
-        bio: me.user.bio ?? '',
+        displayName: me.displayName,
+        bio: me.bio ?? '',
       };
       setSettings(next);
       setOriginalSettings(next);
@@ -107,7 +107,6 @@ export default function ConfiguracionPage() {
 
   const saveMutation = useMutation({
     mutationFn: async (data: SettingsShape) => {
-      // Actualizar displayName y bio si cambiaron
       if (
         data.displayName !== originalSettings.displayName ||
         data.bio !== originalSettings.bio
@@ -117,7 +116,6 @@ export default function ConfiguracionPage() {
           bio: data.bio,
         });
       }
-      // (Opcional) guardar settings de preferencias en backend cuando exista endpoint
       return data;
     },
     onSuccess: () => {
@@ -126,13 +124,13 @@ export default function ConfiguracionPage() {
       setOriginalSettings(settings);
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiError ? err.message : 'Error al guardar';
+      const msg = err instanceof ApiError ? err.message : 'Error al guardar';
       toast.error(msg);
     },
   });
 
-  const hasChanges = JSON.stringify(settings) !== JSON.stringify(originalSettings);
+  const hasChanges =
+    JSON.stringify(settings) !== JSON.stringify(originalSettings);
 
   const handleReset = () => {
     setSettings(originalSettings);
@@ -167,17 +165,17 @@ export default function ConfiguracionPage() {
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
           {/* Sidebar */}
           <aside className="lg:col-span-3 w-full bg-surface-container-low rounded-xl p-space-md shadow-xl lg:sticky lg:top-24">
-            {me?.user && (
+            {me && (
               <div className="flex items-center gap-space-sm pb-space-md mb-space-md bg-surface-container/60 p-space-sm rounded-lg">
                 <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary-container to-secondary-container text-white flex items-center justify-center font-bold text-lg">
-                  {me.user.displayName.charAt(0).toUpperCase()}
+                  {me.displayName.charAt(0).toUpperCase()}
                 </div>
                 <div className="flex flex-col min-w-0">
                   <span className="font-label-md text-label-md text-on-surface truncate">
-                    {me.user.displayName}
+                    {me.displayName}
                   </span>
                   <span className="font-caption text-caption text-primary font-mono truncate">
-                    @{me.user.username}
+                    @{me.username}
                   </span>
                 </div>
               </div>
@@ -207,8 +205,8 @@ export default function ConfiguracionPage() {
                   setSettings((prev) => ({ ...prev, ...next }))
                 }
                 user={{
-                  email: me?.user.email ?? '',
-                  username: me?.user.username ?? '',
+                  email: me?.email ?? '',
+                  username: me?.username ?? '',
                 }}
               />
             </div>
