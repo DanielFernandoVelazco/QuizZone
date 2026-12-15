@@ -51,6 +51,12 @@ export class UsersController {
 
   // ---- Rutas públicas: deben ir al final para no capturar /me ----
 
+    @Public()
+  @Get(':username/stats')
+  getPublicStats(@Param('username') username: string) {
+    return this.usersService.getPublicStats(username);
+  }
+
   @Public()
   @Get(':username')
   getPublicProfile(@Param('username') username: string) {
