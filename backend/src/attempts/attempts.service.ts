@@ -195,6 +195,8 @@ export class AttemptsService {
       attemptId: attempt.id,
       status: attempt.status,
       quizSlug: attempt.quiz.slug,
+      quizTitle: attempt.quiz.title,
+      secondsPerQuestion: attempt.quiz.secondsPerQuestion,
       totalQuestions: attempt.answers.length,
       state: {
         currentIndex: attempt.currentQuestionIndex,
