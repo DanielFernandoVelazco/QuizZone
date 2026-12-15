@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 interface Entry {
   position: number;
   user: { displayName: string; username: string };
@@ -79,11 +81,12 @@ function PodiumCard({ entry, index }: { entry: Entry; index: 1 | 2 | 3 }) {
         <p className={`font-label-sm text-label-sm ${style.text} font-bold uppercase tracking-wider`}>
           Nivel {entry.level}
         </p>
-        <h3
-          className={`text-headline-sm font-bold text-on-surface mt-0.5 ${isFirst ? 'md:text-headline-md' : ''}`}
+                <Link
+          href={`/perfil/${entry.user.username}`}
+          className={`text-headline-sm font-bold text-on-surface mt-0.5 hover:text-primary transition-colors ${isFirst ? 'md:text-headline-md' : ''}`}
         >
           {entry.user.displayName}
-        </h3>
+        </Link>
         <p className="font-label-sm text-label-sm text-on-surface-variant">
           @{entry.user.username}
         </p>
