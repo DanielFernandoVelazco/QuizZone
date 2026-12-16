@@ -9,6 +9,7 @@ const NAV = [
   { href: '/admin/quizzes', label: 'Gestión de Quizzes' },
   { href: '/admin/preguntas', label: 'Gestión de Preguntas' },
   { href: '/admin/usuarios', label: 'Gestión de Usuarios' },
+  { href: '/admin/estadisticas', label: 'Estadísticas' },
 ];
 
 export function AdminHeader() {
