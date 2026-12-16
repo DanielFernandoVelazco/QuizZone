@@ -55,11 +55,10 @@ export function QuizzesAdminTable({ published, draft, archived }: Props) {
           <button
             key={t.key}
             onClick={() => setTab(t.key as Tab)}
-            className={`px-4 py-2 rounded-lg font-label-md text-label-md transition-all flex items-center gap-2 ${
-              tab === t.key
+            className={`px-4 py-2 rounded-lg font-label-md text-label-md transition-all flex items-center gap-2 ${tab === t.key
                 ? 'bg-surface-container-highest text-on-surface shadow-sm'
                 : 'text-on-surface-variant hover:text-on-surface'
-            }`}
+              }`}
           >
             {t.label}
             <span className="px-1.5 py-0.5 rounded-full bg-surface-container-highest text-caption font-caption">
@@ -127,6 +126,15 @@ export function QuizzesAdminTable({ published, draft, archived }: Props) {
                   </td>
                   <td className="py-3 px-4 text-right">
                     <div className="flex items-center justify-end gap-1">
+                      <Link
+                        href={`/admin/quizzes/${quiz.slug}/editar`}
+                        className="p-1.5 rounded-lg text-outline hover:text-primary hover:bg-surface-container-high transition-colors"
+                        title="Editar"
+                      >
+                        <span className="material-symbols-outlined text-base">
+                          edit
+                        </span>
+                      </Link>
                       {tab === 'PUBLISHED' && (
                         <button
                           onClick={() =>
