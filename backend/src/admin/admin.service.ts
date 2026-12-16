@@ -227,17 +227,12 @@ export class AdminService {
     const maxOrder =
       counts.size > 0 ? Math.max(...Array.from(counts.keys())) : 0;
 
-    const curve = [];
-    for (let i = 0; i <= maxOrder; i++) {
-      const count = counts.get(i) ?? 0;
-      const pct = (count / totalAttempts) * 100;
-      curve.push({
-        order: i,
-        questionNumber: i + 1,
-        answeredCount: count,
-        retentionPercent: Math.round(pct * 10) / 10,
-      });
-    }
+    const curve: Array<{
+      order: number;
+      questionNumber: number;
+      answeredCount: number;
+      retentionPercent: number;
+    }> = [];
 
     return curve;
   }
