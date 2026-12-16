@@ -106,7 +106,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* Quick links */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-space-md">
         {[
           {
             href: '/admin/quizzes',
@@ -125,6 +125,12 @@ export default async function AdminDashboardPage() {
             icon: 'group',
             title: 'Gestión de Usuarios',
             desc: 'Ver roles y cambiar permisos.',
+          },
+          {
+            href: '/admin/estadisticas',
+            icon: 'insights',
+            title: 'Estadísticas & Reportes',
+            desc: 'Precisión, retención y reactivos críticos.',
           },
         ].map((q) => (
           <Link
