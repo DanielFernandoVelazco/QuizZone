@@ -206,26 +206,38 @@ export class AdminService {
   }
 
   async getRetentionCurve() {
-    const totalAttempts = await this.prisma.attempt.count({
+    // Traer intentos finalizados CON sus respuestas en una sola query
+    const finishedAttempts = await this.prisma.attempt.findMany({
       where: {
         status: { in: ['COMPLETED', 'TIMEOUT', 'ABANDONED'] },
       },
+      select: {
+        id: true,
+        answers: {
+          where: { answeredAt: { not: null } },
+          select: { order: true },
+        },
+      },
     });
 
-    if (totalAttempts === 0) return [];
-
-    const answers = await this.prisma.attemptAnswer.findMany({
-      where: { answeredAt: { not: null } },
-      select: { order: true },
-    });
-
-    const counts = new Map<number, number>();
-    for (const a of answers) {
-      counts.set(a.order, (counts.get(a.order) ?? 0) + 1);
+    if (finishedAttempts.length === 0) {
+      return [];
     }
 
-    const maxOrder =
-      counts.size > 0 ? Math.max(...Array.from(counts.keys())) : 0;
+    const totalAttempts = finishedAttempts.length;
+    const counts = new Map<number, number>();
+
+    for (const attempt of finishedAttempts) {
+      for (const answer of attempt.answers) {
+        counts.set(answer.order, (counts.get(answer.order) ?? 0) + 1);
+      }
+    }
+
+    if (counts.size === 0) {
+      return [];
+    }
+
+    const maxOrder = Math.max(...Array.from(counts.keys()));
 
     const curve: Array<{
       order: number;
@@ -233,6 +245,17 @@ export class AdminService {
       answeredCount: number;
       retentionPercent: number;
     }> = [];
+
+    for (let i = 0; i <= maxOrder; i++) {
+      const count = counts.get(i) ?? 0;
+      const pct = (count / totalAttempts) * 100;
+      curve.push({
+        order: i,
+        questionNumber: i + 1,
+        answeredCount: count,
+        retentionPercent: Math.round(pct * 10) / 10,
+      });
+    }
 
     return curve;
   }
