@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class AdminService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async getOverview() {
     const [
@@ -128,5 +128,165 @@ export class AdminService {
         role: true,
       },
     });
+  }
+
+
+  // ============================================================
+  // ANALYTICS
+  // ============================================================
+
+  async getAnalyticsOverview() {
+    const [totalAttempts, completed, abandoned] = await Promise.all([
+      this.prisma.attempt.count(),
+      this.prisma.attempt.findMany({
+        where: { status: 'COMPLETED' },
+        select: { timeSpentMs: true, accuracy: true, totalScore: true },
+      }),
+      this.prisma.attempt.count({ where: { status: 'ABANDONED' } }),
+    ]);
+
+    const completedCount = completed.length;
+
+    const avgTimeMs =
+      completedCount > 0
+        ? completed.reduce((s, a) => s + (a.timeSpentMs ?? 0), 0) /
+        completedCount
+        : 0;
+
+    const avgAccuracy =
+      completedCount > 0
+        ? completed.reduce((s, a) => s + (a.accuracy ?? 0), 0) /
+        completedCount
+        : 0;
+
+    const abandonRate =
+      totalAttempts > 0 ? (abandoned / totalAttempts) * 100 : 0;
+
+    return {
+      totalAttempts,
+      completedAttempts: completedCount,
+      abandonedAttempts: abandoned,
+      avgTimeMs: Math.round(avgTimeMs),
+      avgAccuracy: Math.round(avgAccuracy * 10) / 10,
+      abandonRate: Math.round(abandonRate * 10) / 10,
+    };
+  }
+
+  async getCategoryAccuracy() {
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        category_slug: string;
+        category_name: string;
+        category_icon: string;
+        accuracy: number;
+        attempts: bigint;
+      }>
+    >`
+      SELECT 
+        c.slug as category_slug,
+        c.name as category_name,
+        c.icon as category_icon,
+        AVG(a.accuracy)::float as accuracy,
+        COUNT(a.id)::bigint as attempts
+      FROM "Attempt" a
+      INNER JOIN "Quiz" q ON q.id = a."quizId"
+      INNER JOIN "Category" c ON c.id = q."categoryId"
+      WHERE a.status = 'COMPLETED' AND a.accuracy IS NOT NULL
+      GROUP BY c.id, c.slug, c.name, c.icon
+      ORDER BY accuracy DESC
+    `;
+
+    return rows.map((r) => ({
+      categorySlug: r.category_slug,
+      categoryName: r.category_name,
+      categoryIcon: r.category_icon,
+      accuracy: Math.round(r.accuracy * 10) / 10,
+      attempts: Number(r.attempts),
+    }));
+  }
+
+  async getRetentionCurve() {
+    const totalAttempts = await this.prisma.attempt.count({
+      where: {
+        status: { in: ['COMPLETED', 'TIMEOUT', 'ABANDONED'] },
+      },
+    });
+
+    if (totalAttempts === 0) return [];
+
+    const answers = await this.prisma.attemptAnswer.findMany({
+      where: { answeredAt: { not: null } },
+      select: { order: true },
+    });
+
+    const counts = new Map<number, number>();
+    for (const a of answers) {
+      counts.set(a.order, (counts.get(a.order) ?? 0) + 1);
+    }
+
+    const maxOrder =
+      counts.size > 0 ? Math.max(...Array.from(counts.keys())) : 0;
+
+    const curve = [];
+    for (let i = 0; i <= maxOrder; i++) {
+      const count = counts.get(i) ?? 0;
+      const pct = (count / totalAttempts) * 100;
+      curve.push({
+        order: i,
+        questionNumber: i + 1,
+        answeredCount: count,
+        retentionPercent: Math.round(pct * 10) / 10,
+      });
+    }
+
+    return curve;
+  }
+
+  async getCriticalQuestions(limit = 5) {
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        question_id: string;
+        question_code: string;
+        question_prompt: string;
+        difficulty: string;
+        category_name: string;
+        total_answers: bigint;
+        correct_answers: bigint;
+        accuracy: number;
+      }>
+    >`
+      SELECT 
+        q.id as question_id,
+        q.code as question_code,
+        q.prompt as question_prompt,
+        q.difficulty,
+        c.name as category_name,
+        COUNT(aa.id)::bigint as total_answers,
+        SUM(CASE WHEN aa."isCorrect" THEN 1 ELSE 0 END)::bigint as correct_answers,
+        (SUM(CASE WHEN aa."isCorrect" THEN 1 ELSE 0 END)::float / NULLIF(COUNT(aa.id), 0)) * 100 as accuracy
+      FROM "Question" q
+      INNER JOIN "QuizQuestion" qq ON qq."questionId" = q.id
+      INNER JOIN "Quiz" quiz ON quiz.id = qq."quizId"
+      INNER JOIN "Category" c ON c.id = quiz."categoryId"
+      INNER JOIN "AttemptAnswer" aa ON aa."questionId" = q.id
+      INNER JOIN "Attempt" at ON at.id = aa."attemptId"
+      WHERE aa."answeredAt" IS NOT NULL
+        AND at.status IN ('COMPLETED', 'TIMEOUT')
+      GROUP BY q.id, q.code, q.prompt, q.difficulty, c.name
+      HAVING COUNT(aa.id) >= 1
+      ORDER BY accuracy ASC
+      LIMIT ${limit}
+    `;
+
+    return rows.map((r) => ({
+      id: r.question_id,
+      code: r.question_code,
+      prompt: r.question_prompt,
+      difficulty: r.difficulty,
+      category: r.category_name,
+      totalAnswers: Number(r.total_answers),
+      correctAnswers: Number(r.correct_answers),
+      accuracy: Math.round(r.accuracy * 10) / 10,
+    }));
   }
 }
