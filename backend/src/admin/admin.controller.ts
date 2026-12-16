@@ -12,7 +12,7 @@ class ChangeRoleDto {
 
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(private readonly adminService: AdminService) { }
 
   @Roles(Role.ADMIN, Role.SUPERUSER)
   @Get('overview')
@@ -34,5 +34,30 @@ export class AdminController {
     @CurrentUser() actor: AuthUser,
   ) {
     return this.adminService.changeUserRole(id, dto.role, actor.id);
+  }
+
+
+  @Roles(Role.ADMIN, Role.SUPERUSER)
+  @Get('analytics/overview')
+  analyticsOverview() {
+    return this.adminService.getAnalyticsOverview();
+  }
+
+  @Roles(Role.ADMIN, Role.SUPERUSER)
+  @Get('analytics/categories')
+  analyticsCategories() {
+    return this.adminService.getCategoryAccuracy();
+  }
+
+  @Roles(Role.ADMIN, Role.SUPERUSER)
+  @Get('analytics/retention')
+  analyticsRetention() {
+    return this.adminService.getRetentionCurve();
+  }
+
+  @Roles(Role.ADMIN, Role.SUPERUSER)
+  @Get('analytics/critical-questions')
+  analyticsCritical() {
+    return this.adminService.getCriticalQuestions();
   }
 }
