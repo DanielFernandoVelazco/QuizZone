@@ -291,7 +291,7 @@ export class AdminService {
       WHERE aa."answeredAt" IS NOT NULL
         AND at.status IN ('COMPLETED', 'TIMEOUT')
       GROUP BY q.id, q.code, q.prompt, q.difficulty, c.name
-      HAVING COUNT(aa.id) >= 1
+      HAVING COUNT(aa.id) >= 3
       ORDER BY accuracy ASC
       LIMIT ${limit}
     `;
