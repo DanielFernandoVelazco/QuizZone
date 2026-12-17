@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import Link from 'next/link';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api';
 
@@ -34,13 +34,23 @@ export default async function AdminQuestionsPage() {
 
   return (
     <div className="w-full px-margin py-space-xl max-w-7xl mx-auto flex flex-col gap-space-lg">
-      <div>
-        <h1 className="text-headline-xl-mobile md:text-headline-lg font-extrabold tracking-tight text-on-surface">
-          Banco de Preguntas
-        </h1>
-        <p className="text-body-md text-on-surface-variant">
-          {questions.length} preguntas registradas.
-        </p>
+      <div className="flex items-center justify-between gap-space-md flex-wrap">
+        <div>
+          <h1 className="text-headline-xl-mobile md:text-headline-lg font-extrabold tracking-tight text-on-surface">
+            Banco de Preguntas
+          </h1>
+          <p className="text-body-md text-on-surface-variant">
+            {questions.length} preguntas registradas.
+          </p>
+        </div>
+
+        <Link
+          href="/admin/preguntas/nueva"
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary font-label-md text-label-md shadow-[0_0_24px_rgba(192,193,255,0.35)] hover:shadow-[0_0_30px_rgba(192,193,255,0.5)] transition-all active:scale-95"
+        >
+          <span className="material-symbols-outlined text-lg">add</span>
+          <span>Nueva Pregunta</span>
+        </Link>
       </div>
 
       {questions.length === 0 ? (
@@ -71,9 +81,21 @@ export default async function AdminQuestionsPage() {
                     {q.type}
                   </span>
                 </div>
-                <span className="font-caption text-caption text-outline">
-                  Por {q.author.displayName}
-                </span>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-caption text-caption text-outline">
+                    Por {q.author.displayName}
+                  </span>
+                  <Link
+                    href={`/admin/preguntas/${q.code}/editar`}
+                    className="p-1.5 rounded-lg text-outline hover:text-primary hover:bg-surface-container-high transition-colors"
+                    title="Editar pregunta"
+                  >
+                    <span className="material-symbols-outlined text-base">
+                      edit
+                    </span>
+                  </Link>
+                </div>
               </div>
 
               <p className="font-body-md text-on-surface font-medium mb-3">
@@ -84,18 +106,16 @@ export default async function AdminQuestionsPage() {
                 {q.options.map((opt) => (
                   <div
                     key={opt.id}
-                    className={`p-2.5 rounded-lg flex items-start gap-2 ${
-                      opt.isCorrect
+                    className={`p-2.5 rounded-lg flex items-start gap-2 ${opt.isCorrect
                         ? 'bg-primary/10 ring-1 ring-primary/30'
                         : 'bg-surface-container'
-                    }`}
+                      }`}
                   >
                     <span
-                      className={`w-6 h-6 rounded flex items-center justify-center text-caption font-bold shrink-0 ${
-                        opt.isCorrect
+                      className={`w-6 h-6 rounded flex items-center justify-center text-caption font-bold shrink-0 ${opt.isCorrect
                           ? 'bg-primary text-on-primary'
                           : 'bg-surface-container-highest text-on-surface-variant'
-                      }`}
+                        }`}
                     >
                       {opt.label}
                     </span>
