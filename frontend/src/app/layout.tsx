@@ -34,7 +34,7 @@ export default function RootLayout({
         <Providers>{children}</Providers>
         <Toaster
           theme="dark"
-          position="bottom-right"
+          position="top-center"
           toastOptions={{
             style: {
               background: 'rgb(var(--surface-container-high))',
