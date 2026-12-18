@@ -316,4 +316,118 @@ export class QuizzesService {
       })),
     };
   }
+
+
+  async getQuestionsForAdmin(slug: string) {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { slug },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        code: true,
+        questions: {
+          orderBy: { order: 'asc' },
+          select: {
+            order: true,
+            points: true,
+            question: {
+              select: {
+                id: true,
+                code: true,
+                type: true,
+                prompt: true,
+                difficulty: true,
+                status: true,
+                author: { select: { displayName: true, username: true } },
+                options: {
+                  orderBy: { order: 'asc' },
+                  select: {
+                    id: true,
+                    label: true,
+                    text: true,
+                    isCorrect: true,
+                    explanation: true,
+                    order: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!quiz) {
+      throw new NotFoundException(`Quiz "${slug}" no encontrado`);
+    }
+
+    return quiz;
+  }
+
+  async linkQuestion(slug: string, questionId: string) {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+    if (!quiz) throw new NotFoundException(`Quiz "${slug}" no encontrado`);
+
+    const question = await this.prisma.question.findUnique({
+      where: { id: questionId },
+      select: { id: true },
+    });
+    if (!question) throw new NotFoundException('Pregunta no encontrada');
+
+    const existing = await this.prisma.quizQuestion.findUnique({
+      where: { quizId_questionId: { quizId: quiz.id, questionId } },
+    });
+    if (existing) {
+      throw new ConflictException('La pregunta ya está vinculada a este quiz');
+    }
+
+    const maxOrder = await this.prisma.quizQuestion.aggregate({
+      where: { quizId: quiz.id },
+      _max: { order: true },
+    });
+    const nextOrder = (maxOrder._max.order ?? -1) + 1;
+
+    await this.prisma.$transaction([
+      this.prisma.quizQuestion.create({
+        data: { quizId: quiz.id, questionId, order: nextOrder },
+      }),
+      this.prisma.quiz.update({
+        where: { id: quiz.id },
+        data: { questionCount: { increment: 1 } },
+      }),
+    ]);
+
+    return { success: true, order: nextOrder };
+  }
+
+  async unlinkQuestion(slug: string, questionId: string) {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+    if (!quiz) throw new NotFoundException(`Quiz "${slug}" no encontrado`);
+
+    const existing = await this.prisma.quizQuestion.findUnique({
+      where: { quizId_questionId: { quizId: quiz.id, questionId } },
+    });
+    if (!existing) {
+      throw new NotFoundException('La pregunta no está vinculada a este quiz');
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.quizQuestion.delete({
+        where: { quizId_questionId: { quizId: quiz.id, questionId } },
+      }),
+      this.prisma.quiz.update({
+        where: { id: quiz.id },
+        data: { questionCount: { decrement: 1 } },
+      }),
+    ]);
+
+    return { success: true };
+  }
 }
