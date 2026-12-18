@@ -56,8 +56,8 @@ export function QuizzesAdminTable({ published, draft, archived }: Props) {
             key={t.key}
             onClick={() => setTab(t.key as Tab)}
             className={`px-4 py-2 rounded-lg font-label-md text-label-md transition-all flex items-center gap-2 ${tab === t.key
-                ? 'bg-surface-container-highest text-on-surface shadow-sm'
-                : 'text-on-surface-variant hover:text-on-surface'
+              ? 'bg-surface-container-highest text-on-surface shadow-sm'
+              : 'text-on-surface-variant hover:text-on-surface'
               }`}
           >
             {t.label}
@@ -133,6 +133,15 @@ export function QuizzesAdminTable({ published, draft, archived }: Props) {
                       >
                         <span className="material-symbols-outlined text-base">
                           edit
+                        </span>
+                      </Link>
+                      <Link
+                        href={`/admin/quizzes/${quiz.slug}/preguntas`}
+                        className="p-1.5 rounded-lg text-outline hover:text-secondary hover:bg-surface-container-high transition-colors"
+                        title="Gestionar preguntas"
+                      >
+                        <span className="material-symbols-outlined text-base">
+                          help
                         </span>
                       </Link>
                       {tab === 'PUBLISHED' && (
