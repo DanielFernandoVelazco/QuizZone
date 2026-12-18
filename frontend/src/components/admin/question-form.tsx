@@ -109,22 +109,31 @@ export function QuestionForm({
       };
 
       if (mode === 'create') {
-        await api.post('/questions', payload);
+        const created = await api.post<{ id: string }>('/questions', payload);
+
+        if (quizSlug && created?.id) {
+          await api.post(`/quizzes/${quizSlug}/questions`, {
+            questionId: created.id,
+          });
+        }
       } else {
         await api.patch(`/questions/${initialData?.questionCode}`, payload);
       }
     },
     onSuccess: () => {
       toast.success(
-        mode === 'create' ? 'Pregunta creada' : 'Pregunta actualizada',
+        mode === 'create'
+          ? quizSlug
+            ? 'Pregunta creada y vinculada'
+            : 'Pregunta creada'
+          : 'Pregunta actualizada',
       );
-      router.push('/admin/preguntas');
+      if (quizSlug) {
+        router.push(`/admin/quizzes/${quizSlug}/preguntas`);
+      } else {
+        router.push('/admin/preguntas');
+      }
       router.refresh();
-    },
-    onError: (err) => {
-      toast.error(
-        err instanceof ApiError ? err.message : 'Error al guardar',
-      );
     },
   });
 
@@ -305,11 +314,10 @@ export function QuestionForm({
           {form.options.map((opt, idx) => (
             <div
               key={opt.label}
-              className={`p-space-md rounded-xl flex items-start gap-space-sm transition-colors ${
-                opt.isCorrect
-                  ? 'bg-primary/10 ring-1 ring-primary/30'
-                  : 'bg-surface-container'
-              }`}
+              className={`p-space-md rounded-xl flex items-start gap-space-sm transition-colors ${opt.isCorrect
+                ? 'bg-primary/10 ring-1 ring-primary/30'
+                : 'bg-surface-container'
+                }`}
             >
               <div className="pt-2">
                 <input
@@ -322,11 +330,10 @@ export function QuestionForm({
               </div>
 
               <div
-                className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold shrink-0 ${
-                  opt.isCorrect
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-highest text-on-surface-variant'
-                }`}
+                className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold shrink-0 ${opt.isCorrect
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-surface-container-highest text-on-surface-variant'
+                  }`}
               >
                 {opt.label}
               </div>
@@ -368,7 +375,13 @@ export function QuestionForm({
       <div className="flex items-center justify-end gap-space-sm">
         <button
           type="button"
-          onClick={() => router.push('/admin/preguntas')}
+          onClick={() => {
+            if (quizSlug) {
+              router.push(`/admin/quizzes/${quizSlug}/preguntas`);
+            } else {
+              router.push('/admin/preguntas');
+            }
+          }}
           className="px-5 py-2.5 rounded-xl bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest font-label-md text-label-md transition-all"
         >
           Cancelar
