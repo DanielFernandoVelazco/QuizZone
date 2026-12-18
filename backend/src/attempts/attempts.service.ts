@@ -139,9 +139,9 @@ export class AttemptsService {
         lives: quiz.lives,
         status: 'IN_PROGRESS',
         answers: {
-          create: quiz.questions.map((q) => ({
+          create: quiz.questions.map((q, idx) => ({
             questionId: q.questionId,
-            order: q.order,
+            order: idx,
           })),
         },
       },
@@ -179,9 +179,7 @@ export class AttemptsService {
   async getState(userId: string, attemptId: string) {
     const attempt = await this.loadAttempt(userId, attemptId);
 
-    const currentAnswer = attempt.answers.find(
-      (a) => a.order === attempt.currentQuestionIndex,
-    );
+    const currentAnswer = attempt.answers[attempt.currentQuestionIndex];
 
     let currentQuestion: PlayableQuestion | null = null;
     if (
@@ -219,9 +217,7 @@ export class AttemptsService {
       );
     }
 
-    const currentAnswer = attempt.answers.find(
-      (a) => a.order === attempt.currentQuestionIndex,
-    );
+    const currentAnswer = attempt.answers[attempt.currentQuestionIndex];
 
     if (!currentAnswer) {
       throw new BadRequestException('No hay pregunta actual');
@@ -327,7 +323,7 @@ export class AttemptsService {
       };
     }
 
-    const nextAnswer = attempt.answers.find((a) => a.order === nextIndex);
+    const nextAnswer = attempt.answers[nextIndex];
     const nextQuestion = nextAnswer
       ? await this.getQuestionForPlay(nextAnswer.questionId)
       : null;
