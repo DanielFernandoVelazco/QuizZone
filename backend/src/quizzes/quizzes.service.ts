@@ -428,6 +428,29 @@ export class QuizzesService {
       }),
     ]);
 
+    // Compactar orders: reasignar 0, 1, 2... a los restantes
+    const remaining = await this.prisma.quizQuestion.findMany({
+      where: { quizId: quiz.id },
+      orderBy: { order: 'asc' },
+      select: { questionId: true },
+    });
+
+    if (remaining.length > 0) {
+      await this.prisma.$transaction(
+        remaining.map((r, idx) =>
+          this.prisma.quizQuestion.update({
+            where: {
+              quizId_questionId: {
+                quizId: quiz.id,
+                questionId: r.questionId,
+              },
+            },
+            data: { order: idx },
+          }),
+        ),
+      );
+    }
+
     return { success: true };
   }
 }
