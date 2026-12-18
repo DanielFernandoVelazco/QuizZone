@@ -54,7 +54,7 @@ export function QuizQuestionsManager({ quiz }: { quiz: QuizData }) {
     data: AllQuestion[];
   }>({
     queryKey: ['all-questions-for-link', quiz.slug],
-    queryFn: () => api.get('/questions?pageSize=200'),
+    queryFn: () => api.get('/questions?pageSize=100'),
     enabled: linking,
     staleTime: 30 * 1000,
   });
@@ -292,18 +292,16 @@ export function QuizQuestionsManager({ quiz }: { quiz: QuizData }) {
                   {q.options.map((opt) => (
                     <div
                       key={opt.id}
-                      className={`p-2.5 rounded-lg flex items-start gap-2 ${
-                        opt.isCorrect
+                      className={`p-2.5 rounded-lg flex items-start gap-2 ${opt.isCorrect
                           ? 'bg-primary/10 ring-1 ring-primary/30'
                           : 'bg-surface-container'
-                      }`}
+                        }`}
                     >
                       <span
-                        className={`w-6 h-6 rounded flex items-center justify-center text-caption font-bold shrink-0 ${
-                          opt.isCorrect
+                        className={`w-6 h-6 rounded flex items-center justify-center text-caption font-bold shrink-0 ${opt.isCorrect
                             ? 'bg-primary text-on-primary'
                             : 'bg-surface-container-highest text-on-surface-variant'
-                        }`}
+                          }`}
                       >
                         {opt.label}
                       </span>
