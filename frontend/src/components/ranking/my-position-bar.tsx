@@ -17,7 +17,11 @@ interface MyPosition {
 export function MyPositionBar() {
   const { data, isLoading } = useQuery<MyPosition>({
     queryKey: ['my-position'],
-    queryFn: () => api.get<MyPosition>('/ranking/me', { skipAuthRedirect: true }),
+    queryFn: () =>
+      api.get<MyPosition>('/ranking/me', {
+        skipAuthRedirect: true,
+        skipRefresh: true,
+      }),
     staleTime: 60 * 1000,
     retry: false,
   });
