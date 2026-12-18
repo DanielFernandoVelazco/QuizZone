@@ -11,9 +11,36 @@ export class ApiError extends Error {
   }
 }
 
+let refreshPromise: Promise<boolean> | null = null;
+
+async function tryRefresh(): Promise<boolean> {
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${API_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      return res.ok;
+    } catch {
+      return false;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
 async function request<T>(
   path: string,
-  init?: RequestInit & { skipAuthRedirect?: boolean },
+  init?: RequestInit & {
+    skipAuthRedirect?: boolean;
+    skipRefresh?: boolean;
+  },
+  isRetry = false,
 ): Promise<T> {
   const url = path.startsWith('http') ? path : `${API_URL}${path}`;
 
@@ -27,7 +54,30 @@ async function request<T>(
     cache: 'no-store',
   });
 
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  // 401 → intentar refresh automático y reintentar una vez
+  if (res.status === 401 && !isRetry && !init?.skipRefresh) {
+    const refreshed = await tryRefresh();
+
+    if (refreshed) {
+      return request<T>(path, init, true);
+    }
+
+    // Refresh falló → manejar como 401 normal
+    if (
+      !init?.skipAuthRedirect &&
+      typeof window !== 'undefined' &&
+      !window.location.pathname.startsWith('/login')
+    ) {
+      const next = window.location.pathname + window.location.search;
+      window.location.href = `/login?next=${encodeURIComponent(next)}&expired=1`;
+    }
+
+    throw new ApiError(401, 'Sesión expirada', undefined);
+  }
 
   const contentType = res.headers.get('content-type') ?? '';
   const body = contentType.includes('application/json')
@@ -47,7 +97,7 @@ async function request<T>(
       !window.location.pathname.startsWith('/login')
     ) {
       const next = window.location.pathname + window.location.search;
-      window.location.href = `/login?next=${encodeURIComponent(next)}`;
+      window.location.href = `/login?next=${encodeURIComponent(next)}&expired=1`;
     }
 
     throw new ApiError(res.status, message, body);
@@ -57,8 +107,10 @@ async function request<T>(
 }
 
 export const api = {
-  get: <T>(path: string, options?: { skipAuthRedirect?: boolean }) =>
-    request<T>(path, { method: 'GET', ...options }),
+  get: <T>(
+    path: string,
+    options?: { skipAuthRedirect?: boolean; skipRefresh?: boolean },
+  ) => request<T>(path, { method: 'GET', ...options }),
   post: <T>(path: string, data?: unknown) =>
     request<T>(path, { method: 'POST', body: JSON.stringify(data) }),
   patch: <T>(path: string, data?: unknown) =>
