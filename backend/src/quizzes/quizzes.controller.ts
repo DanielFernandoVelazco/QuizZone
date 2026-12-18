@@ -69,4 +69,29 @@ export class QuizzesController {
   remove(@Param('slug') slug: string) {
     return this.quizzesService.remove(slug);
   }
+
+
+  @Roles(Role.ADMIN, Role.SUPERUSER, Role.CREATOR)
+  @Get(':slug/questions')
+  getQuestionsForAdmin(@Param('slug') slug: string) {
+    return this.quizzesService.getQuestionsForAdmin(slug);
+  }
+
+  @Roles(Role.ADMIN, Role.SUPERUSER, Role.CREATOR)
+  @Post(':slug/questions')
+  linkQuestion(
+    @Param('slug') slug: string,
+    @Body() body: { questionId: string },
+  ) {
+    return this.quizzesService.linkQuestion(slug, body.questionId);
+  }
+
+  @Roles(Role.ADMIN, Role.SUPERUSER, Role.CREATOR)
+  @Delete(':slug/questions/:questionId')
+  unlinkQuestion(
+    @Param('slug') slug: string,
+    @Param('questionId') questionId: string,
+  ) {
+    return this.quizzesService.unlinkQuestion(slug, questionId);
+  }
 }
