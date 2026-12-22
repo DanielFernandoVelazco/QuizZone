@@ -278,6 +278,7 @@ describe('QuizzesService', () => {
     it('should auto-set publishedAt when status is PUBLISHED', async () => {
       prisma.quiz.findFirst.mockResolvedValue(null);
       prisma.category.findUnique.mockResolvedValue(mockCategory);
+      prisma.tag.upsert.mockResolvedValue({ id: 'tag-1', name: 'test' });
       prisma.quiz.create.mockResolvedValue(mockQuiz);
 
       await service.create(
