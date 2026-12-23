@@ -1,5 +1,5 @@
-import * as request from 'supertest';
-import * as bcrypt from 'bcryptjs';
+import request from 'supertest';
+import bcrypt from 'bcryptjs';
 import { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../src/prisma/prisma.service';
 
