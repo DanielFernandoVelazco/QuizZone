@@ -13,8 +13,10 @@ export async function registerAndLogin(
   app: INestApplication,
   suffix: string,
 ): Promise<{ cookies: string; userId: string; email: string }> {
-  const email = `e2e-${suffix}-${Date.now()}@test.com`;
-  const username = `e2e_${suffix}_${Date.now()}`;
+  const token = Math.random().toString(36).slice(2, 8);
+  const shortSuffix = suffix.slice(0, 4);
+  const email = `e2e-${shortSuffix}-${token}@test.com`;
+  const username = `e2e_${shortSuffix}_${token}`;
 
   const res = await request(app.getHttpServer())
     .post('/api/auth/register')
@@ -41,10 +43,11 @@ export async function createAdminAndLogin(
 
   await prisma.user.deleteMany({ where: { email } });
 
+  const token = Math.random().toString(36).slice(2, 8);
   const user = await prisma.user.create({
     data: {
       email,
-      username: `e2e_admin_${Date.now()}`,
+      username: `e2e_adm_${token}`,
       displayName: 'E2E Admin',
       passwordHash: await bcrypt.hash('AdminPass123', 12),
       role: 'ADMIN',
