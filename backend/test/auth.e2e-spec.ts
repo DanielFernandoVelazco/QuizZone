@@ -4,7 +4,6 @@ import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module';
 import { cleanupE2EUsers, extractCookies } from './e2e-helpers';
-import { describe } from 'node:test';
 
 describe('Auth (e2e)', () => {
   let app: INestApplication;
@@ -29,9 +28,10 @@ describe('Auth (e2e)', () => {
     await app.close();
   });
 
-  const unique = Date.now();
-  const email = `e2e-auth-${unique}@test.com`;
-  const username = `e2e_auth_${unique}`;
+  // Token corto (base36, 6 chars) → username cabe en 20
+  const token = Math.random().toString(36).slice(2, 8);
+  const email = `e2e-auth-${token}@test.com`;
+  const username = `e2e_auth_${token}`;   // 9 + 6 = 15 chars ✓
   const password = 'TestPass123';
 
   let cookies = '';
@@ -39,12 +39,7 @@ describe('Auth (e2e)', () => {
   it('POST /api/auth/register → 201 + Set-Cookie', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/auth/register')
-      .send({
-        email,
-        username,
-        displayName: 'E2E Auth',
-        password,
-      })
+      .send({ email, username, displayName: 'E2E Auth', password })
       .expect(201);
 
     expect(res.body.user.email).toBe(email);
@@ -60,7 +55,7 @@ describe('Auth (e2e)', () => {
       .post('/api/auth/register')
       .send({
         email,
-        username: `other_${unique}`,
+        username: `other_${token}`,      // 6 + 6 = 12 chars ✓
         displayName: 'Other',
         password,
       })
