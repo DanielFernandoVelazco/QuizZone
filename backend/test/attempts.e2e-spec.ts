@@ -1,10 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
-import * as request from 'supertest';
-import * as cookieParser from 'cookie-parser';
+import request from 'supertest';
+import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { cleanupE2EUsers, registerAndLogin } from './e2e-helpers';
+import { describe } from 'node:test';
 
 describe('Attempts — gameplay flow (e2e)', () => {
   let app: INestApplication;
