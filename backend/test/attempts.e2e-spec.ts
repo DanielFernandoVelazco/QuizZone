@@ -5,7 +5,6 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { cleanupE2EUsers, registerAndLogin } from './e2e-helpers';
-import { describe } from 'node:test';
 
 describe('Attempts — gameplay flow (e2e)', () => {
   let app: INestApplication;
