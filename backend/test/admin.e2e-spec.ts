@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
-import { describe } from 'node:test';
 import { AppModule } from '../src/app.module';
 import {
   cleanupE2EUsers,
