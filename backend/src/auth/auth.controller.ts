@@ -15,7 +15,9 @@ import { AuthService } from './auth.service';
 import { LoginDto, RegisterDto } from './dto';
 import { CurrentUser, Public } from './decorators';
 import type { AuthUser } from './decorators';
+import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiCreatedResponse, ApiNonAuthoritativeInformationResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
 
+@ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
     constructor(
@@ -26,6 +28,11 @@ export class AuthController {
     @Public()
     @Post('register')
     @HttpCode(HttpStatus.CREATED)
+    @ApiOperation({ summary: 'Registrar usuario' })
+    @ApiBody({ type: RegisterDto })
+    @ApiCreatedResponse({ description: 'Usuario creado; setea cookies de sesión' })
+    @ApiBadRequestResponse({ description: 'Datos inválidos' })
+    @ApiConflictResponse({ description: 'Email o username ya en uso' })
     async register(
         @Body() dto: RegisterDto,
         @Res({ passthrough: true }) res: Response,
